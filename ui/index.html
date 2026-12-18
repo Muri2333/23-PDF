@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>23-PDF</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tools.css">
+  <link rel="stylesheet" href="organizer.css">
+  <link rel="stylesheet" href="resize.css">
+  <link rel="stylesheet" href="language.css">
+  <link rel="stylesheet" href="reader.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <img src="../assets/icon.png" width="28" height="28" alt="">
+    <strong>23<span>-</span>PDF</strong><small>0.5.0</small>
+    <div id="filename"></div>
+    <label id="languagePicker" title="App language"><i data-icon="Languages"></i><select id="appLanguage" aria-label="App language"></select></label>
+  </header>
+  <main id="home">
+    <div class="welcome">
+      <section>
+        <div class="eyebrow"><i data-icon="PenLine"></i> 23-PDF</div>
+        <h1>Edit PDF<span>.</span></h1>
+        <p>Edit text and images, organize pages, recognize scanned text and compare PDFs.</p>
+        <div class="row">
+          <button id="openHome" class="primary" title="Open PDF (Ctrl+O)"><i data-icon="FolderOpen"></i>Open PDF</button>
+          <button id="blankHome" class="secondary" title="New A4 document (Ctrl+N)"><i data-icon="FilePlus2"></i>New PDF</button>
+        </div>
+        <div class="dropHint"><i data-icon="Import"></i>Or drop a PDF anywhere in this window</div>
+      </section>
+      <button id="sample" aria-label="Try the sample PDF">
+        <div class="art">
+          <div class="sheet back"></div>
+          <div class="sheet front">
+            <img src="sample.png" alt="">
+            <div class="outline"><b></b><b></b><b></b><b></b></div>
+            <i data-icon="MousePointer2"></i>
+          </div>
+        </div>
+        <div class="try"><span>Try the sample PDF</span><i data-icon="ArrowUpRight"></i></div>
+      </button>
+    </div>
+    <div class="local"><i data-icon="HardDrive"></i>Documents stay on this computer</div>
+  </main>
+  <main id="editor" hidden>
+    <nav aria-label="Document toolbar">
+      <div class="group">
+        <button id="homeBtn" title="Home (Ctrl+W)"><i data-icon="House"></i></button>
+        <span class="sep"></span>
+        <div class="split">
+          <button id="open" title="Open PDF (Ctrl+O)"><i data-icon="FolderOpen"></i><span class="optional">Open</span></button>
+          <button id="openMenuButton" title="More PDF actions" aria-haspopup="menu" aria-expanded="false" aria-controls="openMenu"><i data-icon="ChevronDown"></i></button>
+        </div>
+        <button id="save" class="primary" title="Save (Ctrl+S)"><i data-icon="Save"></i>Save</button>
+        <button id="saveAs" title="Save as (Ctrl+Shift+S)"><i data-icon="SaveAll"></i><span class="optional">Save as</span></button>
+        <span class="sep"></span>
+        <button id="undo" title="Undo (Ctrl+Z)"><i data-icon="Undo2"></i></button>
+        <button id="redo" title="Redo (Ctrl+Y)"><i data-icon="Redo2"></i></button>
+      </div>
+      <div class="group modes">
+        <button id="select" title="Switch to read mode"><i data-icon="BookOpen"></i><i data-icon="MousePointer2"></i><span>Read mode</span></button>
+        <button id="ocrButton" title="Recognize Text (OCR)"><i data-icon="ScanText"></i>OCR</button>
+        <button id="text" title="Add text (T)"><i data-icon="Type"></i><span>Add text</span></button>
+        <button id="image" title="Insert an image (Ctrl+Shift+I)"><i data-icon="ImagePlus"></i><span>Add image</span></button>
+        <button id="organizePages" title="Organize Pages"><i data-icon="LayoutGrid"></i><span>Organize</span></button>
+        <button id="hand" title="Pan (H)"><i data-icon="Hand"></i></button>
+      </div>
+      <div class="group">
+        <button id="search" title="Find editable text (Ctrl+F)"><i data-icon="Search"></i></button>
+        <span class="sep"></span>
+        <button id="togglePages" title="Pages panel" aria-pressed="true"><i data-icon="PanelLeft"></i></button>
+        <button id="toggleProps" title="Properties panel" aria-pressed="true"><i data-icon="PanelRight"></i></button>
+      </div>
+    </nav>
+    <div id="workspace">
+      <aside id="pages">
+        <h2><i data-icon="Layers"></i>Pages<span id="count"></span></h2>
+        <div id="thumbnails" role="listbox" aria-label="Pages" aria-multiselectable="true" tabindex="0"><div id="thumbList" role="presentation"></div></div>
+        <div id="pageSelection" role="status" hidden></div>
+      </aside>
+      <section class="center">
+        <div id="viewport" tabindex="0" aria-label="PDF page">
+          <div class="mat">
+            <div id="paper">
+              <img id="raster" alt="PDF page" draggable="false">
+              <div id="layer"></div>
+              <textarea id="inline" aria-label="Edit text on page" spellcheck="false" wrap="off" hidden></textarea>
+            </div>
+          </div>
+        </div>
+        <div id="find" hidden>
+          <i data-icon="Search"></i><input id="query" type="search" placeholder="Find editable text" aria-label="Find editable text">
+          <span id="matches"></span>
+          <button id="prevMatch" title="Previous result"><i data-icon="ChevronUp"></i></button>
+          <button id="nextMatch" title="Next result"><i data-icon="ChevronDown"></i></button>
+          <button id="closeFind" title="Close search"><i data-icon="X"></i></button>
+        </div>
+        <div id="notice" role="alert" hidden><span></span><button id="hideNotice" title="Dismiss"><i data-icon="X"></i></button></div>
+      </section>
+      <aside id="props">
+        <h2><i data-icon="SlidersHorizontal"></i>Properties</h2>
+        <div class="block" id="layoutActions" hidden>
+          <button id="editLayoutCopy" class="secondary" hidden><i data-icon="FilePenLine"></i>Edit a copy of this page</button>
+          <button id="restoreOriginalPage" class="secondary" hidden><i data-icon="RotateCcw"></i>Restore original page</button>
+        </div>
+        <div id="idle">
+          <div class="block">
+            <h3 id="idleTitle">Edit PDF</h3>
+            <p id="hint"></p>
+            <button id="unsignedCopy" class="secondary" hidden><i data-icon="FilePenLine"></i>Edit unsigned copy</button>
+            <label class="switch"><input type="checkbox" id="outlines"> Show editable areas</label>
+          </div>
+          <div class="block">
+            <h3>Page details</h3>
+            <dl>
+              <dt>Size</dt><dd id="dimensions"></dd>
+              <dt>Text areas</dt><dd id="nText"></dd>
+              <dt>Images</dt><dd id="nImage"></dd>
+            </dl>
+          </div>
+          <div class="block shortcuts">
+            <h3>Shortcuts</h3>
+            <dl>
+              <dt>Select</dt><dd><kbd>V</kbd></dd>
+              <dt>Add text</dt><dd><kbd>T</kbd></dd>
+              <dt>Pan</dt><dd><kbd>H</kbd></dd>
+              <dt>Duplicate</dt><dd><kbd>Ctrl</kbd> <kbd>D</kbd></dd>
+              <dt>Fit page</dt><dd><kbd>Ctrl</kbd> <kbd>0</kbd></dd>
+            </dl>
+          </div>
+        </div>
+        <div id="selection" hidden>
+          <div id="typeOptions">
+            <div class="block">
+              <label for="panelText" id="panelTextLabel">Text content</label>
+              <textarea id="panelText" rows="4" spellcheck="false" placeholder="Enter text" aria-describedby="editingHint"></textarea>
+              <button id="editText" class="secondary"><i data-icon="TextCursorInput"></i>Edit on page</button>
+              <button id="editParagraph" class="secondary" hidden><i data-icon="AlignLeft"></i>Edit paragraph</button>
+              <div id="draftActions" hidden>
+                <button id="apply" class="primary"><i data-icon="Check"></i>Apply text</button>
+                <button id="cancelDraft" class="secondary" title="Cancel text changes (Esc)"><i data-icon="X"></i></button>
+              </div>
+              <p id="editingHint">Ctrl+Enter to apply · Esc to cancel</p>
+            </div>
+            <div class="block">
+              <h3>Formatting</h3>
+              <label for="font">Font family</label>
+              <select id="font"><option id="originalFace" value="@original" hidden>Original PDF font</option><option>Arial</option><option>BIZ UDGothic</option><option>Calibri</option><option>Courier New</option><option>Georgia</option><option>Segoe UI</option><option>Times New Roman</option></select>
+              <div id="fontNote"></div>
+              <div class="fields">
+                <label>Size <input id="size" type="number" min="1" max="512" step="0.5"></label>
+                <label>Line height <input id="lineHeight" type="number" min="1" max="1024" step="0.5"></label>
+              </div>
+              <div class="styles">
+                <button id="bold" title="Bold (Ctrl+B)"><i data-icon="Bold"></i></button>
+                <button id="italic" title="Italic (Ctrl+I)"><i data-icon="Italic"></i></button>
+                <span class="sep"></span>
+                <label id="colorLabel"><input type="color" id="color" aria-label="Text color"><span id="hex"></span></label>
+              </div>
+            </div>
+          </div>
+          <div id="imageOptions" class="block" hidden>
+            <h3>Image</h3>
+            <button id="replace" class="secondary"><i data-icon="Image"></i>Replace image</button>
+          </div>
+          <div class="block">
+            <h3>Position &amp; size <small>pt</small></h3>
+            <div class="fields">
+              <label>X<input type="number" id="x" step="1"></label>
+              <label>Y<input type="number" id="y" step="1"></label>
+              <label>Width<input type="number" id="w" step="1" min="1"></label>
+              <label>Height<input type="number" id="h" step="1" min="1"></label>
+            </div>
+            <label class="switch" id="ratioLabel"><input type="checkbox" id="ratio" checked> Lock aspect ratio</label>
+            <p id="overflow" hidden>Content extends beyond this page.</p>
+          </div>
+          <div class="block actions">
+            <button id="duplicate" title="Duplicate (Ctrl+D)" class="secondary"><i data-icon="CopyPlus"></i>Duplicate</button>
+            <button id="remove" title="Delete (Del)"><i data-icon="Trash2"></i>Delete</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <footer>
+      <div class="group status"><span id="dot"></span><span id="status" role="status"></span></div>
+      <div class="group pager">
+        <button id="previous" title="Previous page (Page Up)"><i data-icon="ChevronLeft"></i></button>
+        <input aria-label="Page number" id="page" type="number" min="1"><span id="pagesTotal"></span>
+        <button id="next" title="Next page (Page Down)"><i data-icon="ChevronRight"></i></button>
+      </div>
+      <div class="group zoom">
+        <button id="minus" title="Zoom out (Ctrl+-)"><i data-icon="Minus"></i></button>
+        <button id="actual" title="Actual size (Ctrl+1)"></button>
+        <button id="plus" title="Zoom in (Ctrl++)"><i data-icon="Plus"></i></button>
+        <span class="sep"></span>
+        <button id="fit" title="Fit page (Ctrl+0)"><i data-icon="Maximize"></i></button>
+        <button id="width" title="Fit width"><i data-icon="MoveHorizontal"></i></button>
+      </div>
+    </footer>
+  </main>
+  <div id="openMenu" class="popup" role="menu" aria-label="PDF actions" hidden>
+    <button id="openPdf" role="menuitem"><i data-icon="FolderOpen"></i>Open PDF<kbd>Ctrl+O</kbd></button>
+    <button id="newPdf" role="menuitem"><i data-icon="FilePlus2"></i>New PDF<kbd>Ctrl+N</kbd></button>
+    <hr>
+    <button id="addPdf" role="menuitem"><i data-icon="Files"></i><span>Add PDF<small>Append all pages at the end</small></span></button>
+    <button id="organizeMenu" role="menuitem" data-tool="organize"><i data-icon="LayoutGrid"></i>Organize Pages</button>
+    <button id="splitPdf" role="menuitem" data-tool="split"><i data-icon="Scissors"></i>Split PDF</button>
+    <button id="exportMenu" role="menuitem" data-tool="export"><i data-icon="FileOutput"></i>Extract Pages</button>
+    <hr>
+    <button id="comparePdf" role="menuitem" data-tool="compare"><i data-icon="Columns2"></i>Compare PDFs</button>
+  </div>
+  <div id="pageMenu" class="popup" role="menu" aria-label="Page actions" hidden>
+    <div id="menuCaption"></div>
+    <button id="openAsPdf" role="menuitem"><i data-icon="SquareArrowOutUpRight"></i>Open as new PDF</button>
+    <button id="createPdf" role="menuitem"><i data-icon="Files"></i>Create a new PDF</button>
+    <button id="exportPages" role="menuitem" data-tool="export"><i data-icon="FileOutput"></i>Extract Pages</button>
+    <hr>
+    <button id="duplicatePage" role="menuitem" data-tool="duplicate"><i data-icon="CopyPlus"></i>Duplicate page</button>
+    <div class="toolRow" role="group" aria-label="Rotate clockwise">
+      <span><i data-icon="RotateCw"></i>Rotate</span>
+      <button id="rotate90" role="menuitem" data-tool="rotate90" title="Rotate 90 degrees clockwise">90°</button>
+      <button id="rotate180" role="menuitem" data-tool="rotate180" title="Rotate 180 degrees">180°</button>
+      <button id="rotate270" role="menuitem" data-tool="rotate270" title="Rotate 270 degrees clockwise">270°</button>
+    </div>
+    <button id="cropPage" role="menuitem" data-tool="crop"><i data-icon="Crop"></i>Crop page</button>
+    <button id="ocrPage" role="menuitem" data-tool="ocr"><i data-icon="ScanText"></i>Recognize Text (OCR)</button>
+    <hr>
+    <div class="toolRow" role="group" aria-label="Insert blank page">
+      <span><i data-icon="FilePlus2"></i>Blank page</span>
+      <button id="blankBefore" role="menuitem" data-tool="blankBefore" title="Insert blank page before">Before</button>
+      <button id="blankAfter" role="menuitem" data-tool="blankAfter" title="Insert blank page after">After</button>
+    </div>
+    <div class="toolRow" role="group" aria-label="Insert PDF">
+      <span><i data-icon="Files"></i>Insert PDF</span>
+      <button id="insertBefore" role="menuitem" data-tool="insertBefore" title="Insert PDF before">Before</button>
+      <button id="insertAfter" role="menuitem" data-tool="insertAfter" title="Insert PDF after">After</button>
+    </div>
+    <hr>
+    <button id="moveTop" role="menuitem"><i data-icon="ArrowUpToLine"></i>Move to top</button>
+    <button id="moveUp" role="menuitem"><i data-icon="ArrowUp"></i>Move up</button>
+    <button id="moveDown" role="menuitem"><i data-icon="ArrowDown"></i>Move down</button>
+    <button id="moveBottom" role="menuitem"><i data-icon="ArrowDownToLine"></i>Move to bottom</button>
+    <hr>
+    <button id="removePage" role="menuitem"><i data-icon="Trash2"></i><span>Remove page</span></button>
+  </div>
+  <div id="insertLine" hidden></div>
+  <div id="dragLabel" hidden></div>
+  <dialog id="splitDialog" class="toolDialog" aria-labelledby="splitTitle">
+    <h2 id="splitTitle"><i data-icon="Scissors"></i>Split PDF</h2>
+    <p id="splitDescription"></p>
+    <label>Split by<select id="splitMode"><option value="ranges">Page ranges</option><option value="size">Number of pages per file</option></select></label>
+    <label id="rangesLabel">Ranges, one PDF per entry<input id="splitRanges" placeholder="1-3, 4-6, 7" autocomplete="off" spellcheck="false"></label>
+    <label id="sizeLabel" hidden>Pages per file<input id="splitSize" type="number" value="1" min="1" step="1"></label>
+    <p id="splitPreview" role="status"></p>
+    <div class="row"><button data-cancel>Cancel</button><button class="primary" id="splitApply">Choose folder…</button></div>
+  </dialog>
+  <dialog id="ocrDialog" class="toolDialog" aria-labelledby="ocrTitle">
+    <h2 id="ocrTitle"><i data-icon="ScanText"></i>Recognize Text (OCR)</h2>
+    <p>Convert scanned lines into editable text on this PC. Recognition and fonts are approximate. Check the result before saving.</p>
+    <label>Pages<select id="ocrScope"><option value="selection"></option><option value="all">All pages</option></select></label>
+    <p class="autoLanguage"><i data-icon="Languages"></i>Language is detected automatically for each page.</p>
+    <div class="row"><button data-cancel>Cancel</button><button id="ocrApply" class="primary">Recognize text</button></div>
+  </dialog>
+  <dialog id="cropDialog" class="toolDialog" aria-labelledby="cropTitle">
+    <h2 id="cropTitle"><i data-icon="Crop"></i>Crop page</h2>
+    <div class="cropBody">
+      <div id="cropStage">
+        <div id="cropSurface"><img id="cropImage" alt="Crop preview" draggable="false">
+          <div id="cropBox"><b data-corner="tl"></b><b data-corner="tr"></b><b data-corner="bl"></b><b data-corner="br"></b></div>
+        </div>
+      </div>
+      <div class="cropSettings">
+        <p>Drag on the preview or set the percentage to trim from each side.</p>
+        <div class="fields">
+          <label>Top (%)<input id="cropTop" type="number" step="0.1" min="0" max="98"></label>
+          <label>Bottom (%)<input id="cropBottom" type="number" step="0.1" min="0" max="98"></label>
+          <label>Left (%)<input id="cropLeft" type="number" step="0.1" min="0" max="98"></label>
+          <label>Right (%)<input id="cropRight" type="number" step="0.1" min="0" max="98"></label>
+        </div>
+        <button class="secondary" id="resetCrop">Reset margins</button>
+        <p id="cropInfo"></p>
+        <small>Content outside the crop stays in the file. Cropping does not redact information.</small>
+      </div>
+    </div>
+    <div class="row"><button data-cancel>Cancel</button><button id="cropApply" class="primary">Apply crop</button></div>
+  </dialog>
+  <dialog id="compareDialog" aria-labelledby="compareTitle">
+    <div class="compareHead">
+      <h2 id="compareTitle"><i data-icon="Columns2"></i>Compare PDFs</h2>
+      <span id="compareSummary" role="status"></span>
+      <button id="compareClose" title="Close comparison"><i data-icon="X"></i></button>
+    </div>
+    <div class="compareTools">
+      <button id="comparePrev" title="Previous page"><i data-icon="ChevronLeft"></i></button>
+      <input id="compareNumber" aria-label="Comparison page" type="number" min="1"><span id="compareTotal"></span>
+      <button id="compareNext" title="Next page"><i data-icon="ChevronRight"></i></button>
+      <span class="sep"></span>
+      <button id="prevDiff" title="Previous difference"><i data-icon="ArrowUp"></i></button>
+      <button id="nextDiff" title="Next difference"><i data-icon="ArrowDown"></i>Next change</button>
+      <label class="switch"><input type="checkbox" id="showDiff" checked>Highlight changes</label>
+      <button id="compareZoom" aria-pressed="false" title="Toggle enlarged view"><i data-icon="ZoomIn"></i>Zoom</button>
+    </div>
+    <div class="compareNames"><strong id="compareLeftName"></strong><strong id="compareRightName"></strong></div>
+    <div id="comparePanes">
+      <div><img id="beforeImage" alt="Current PDF" draggable="false"><span hidden>No corresponding page</span></div>
+      <div><img id="afterImage" alt="Comparison PDF" draggable="false"><span hidden>No corresponding page</span></div>
+    </div>
+    <div class="compareFoot"><span id="compareStatus" role="status"></span><span>Visual comparison by page number</span></div>
+  </dialog>
+  <div id="working" role="status" hidden><i data-icon="LoaderCircle"></i><span></span></div>
+  <div id="drop" hidden><i data-icon="FileUp"></i>Drop to open PDF</div>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="confirm">
+    <h2>Save your changes?</h2>
+    <p id="confirmText"></p>
+    <div class="row"><button id="discard">Discard</button><button id="cancel" class="secondary">Cancel</button><button id="keep" class="primary">Save</button></div>
+  </dialog>
+</body>
+</html>

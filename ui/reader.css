@@ -1,0 +1,19 @@
+.readText {
+  position:absolute;
+  width:max-content;
+  white-space:pre;
+  transform-origin:top left;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+  pointer-events:none;
+  user-select:none;
+}
+#viewport[data-mode=read] .readText {
+  pointer-events:auto;
+  user-select:text;
+  cursor:text;
+}
+.readText::selection {color:transparent;background:#72d8c2aa}
+.readText.match {background:#ffc94968}
+.readText.selected {z-index:3;outline:2px solid #109e82;outline-offset:2px}
+.readText.selected.match {background:#ffba3060}

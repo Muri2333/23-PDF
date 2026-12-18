@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.traineddata binary
+# Preserve third-party notices exactly as distributed, including whitespace.
+assets/ocr/OFL.txt -text -whitespace
+licenses/*.txt -text -whitespace

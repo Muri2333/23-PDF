@@ -1,0 +1,9 @@
+# Runtime
+pypdfium2==5.15.2
+pillow==13.0.0
+fonttools==4.69.1
+pypdf==7.4.0
+tesserocr==2.13.0
+# Packaging and fixture tests
+pyinstaller==6.22.3
+reportlab==5.1.3

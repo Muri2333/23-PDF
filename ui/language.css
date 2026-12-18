@@ -1,0 +1,49 @@
+@font-face {
+  font-family:"BIZ UDGothic";
+  src:url("../assets/ocr/BIZUDGothic-Regular.ttf") format("truetype");
+  font-weight:400;
+  font-display:swap;
+}
+@font-face {
+  font-family:"BIZ UDGothic";
+  src:url("../assets/ocr/BIZUDGothic-Bold.ttf") format("truetype");
+  font-weight:700;
+  font-display:swap;
+}
+:root {font-family:Inter,"Segoe UI","BIZ UDGothic",sans-serif}
+#languagePicker {
+  position:absolute;
+  right:156px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  -webkit-app-region:no-drag;
+}
+#languagePicker svg {color:var(--mint);width:16px;height:16px}
+#appLanguage {width:113px;height:28px;color:var(--text);background:var(--card);padding:0 5px}
+#filename {max-width:min(55%,calc(100% - 620px))}
+.autoLanguage {display:flex;gap:9px;align-items:center}
+.autoLanguage svg {color:var(--mint)}
+.welcome .row,dialog .row {flex-wrap:wrap}
+.welcome section {min-width:0}
+html:not(:lang(en)) h1 {font-size:clamp(40px,4.2vw,58px);overflow-wrap:anywhere;text-wrap:balance}
+html:not(:lang(en)) .welcome .row button {padding-inline:14px}
+#openMenu,#pageMenu,#orgPageMenu,#orgInsertMenu {min-width:224px;width:max-content;max-width:90vw}
+#pageMenu {min-width:264px}
+.orgActions {height:auto;min-height:52px;padding-block:7px;flex-wrap:wrap}
+.orgBottom label {white-space:nowrap}
+#props {overflow-wrap:anywhere}
+#props input[type=checkbox] {flex:none}
+#props dl {column-gap:6px}
+#props .fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+#props .fields label {display:flex;flex-direction:column;justify-content:space-between}
+#props .actions button {white-space:normal;height:auto;min-height:34px;padding-block:6px;max-width:100%}
+#pages {container-type:inline-size}
+@container (max-width:150px) {
+  #pages h2 {font-size:12px;padding-inline:8px;gap:4px}
+  #pages h2 svg {display:none}
+}
+nav.compact .optional,nav.compact #organizePages span,nav.icons #text span,nav.icons #image span {display:none}
+nav.compact {padding-inline:8px}
+nav.compact button {padding-inline:7px;gap:6px}
+nav.compact #organizePages,nav.icons :is(#text,#image) {width:34px;padding:0}

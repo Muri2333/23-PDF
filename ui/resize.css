@@ -1,0 +1,28 @@
+/* Dedicated hit areas leave both the document and side scrollbars usable. */
+.panelDivider {
+  flex:0 0 7px;
+  display:grid;
+  place-items:center;
+  cursor:col-resize;
+  touch-action:none;
+  background:var(--rail);
+  outline:none;
+}
+.panelDivider::after {
+  content:'';
+  width:3px;
+  height:36px;
+  border-radius:3px;
+  background:#4f5b66;
+}
+.panelDivider:is(:hover,:focus-visible,:active) {background:var(--soft)}
+.panelDivider:is(:hover,:focus-visible,:active)::after {background:var(--mint)}
+#pages[hidden] + #pagesResize, #propsResize:has(+ #props[hidden]) {display:none}
+body.resizingPanel, body.resizingPanel * {cursor:col-resize!important}
+#props .styles {flex-wrap:wrap}
+#props .styles .sep {margin:0 2px}
+#props :is(#editText,#editParagraph,#replace,#apply,#unsignedCopy) {white-space:normal;min-height:34px;height:auto;padding-block:6px}
+#pages h2 {padding-inline:12px;gap:6px}
+#thumbnails .thumb {height:calc(var(--preview-height,146px) + 34px)}
+#thumbnails .frame {width:var(--preview-width,104px);height:var(--preview-height,146px)}
+#thumbnails .thumb img {max-width:var(--preview-width,104px);max-height:var(--preview-height,146px)}

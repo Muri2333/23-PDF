@@ -1,0 +1,88 @@
+{
+  "name": "23-pdf",
+  "productName": "23-PDF",
+  "version": "0.5.0",
+  "description": "Edit PDF text and images, organize pages, compare documents and recognize scans offline on Windows",
+  "author": "23Apps",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/Muri2333/23-PDF",
+  "repository": "github:Muri2333/23-PDF",
+  "bugs": "https://github.com/Muri2333/23-PDF/issues",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "setup": "uv venv .venv --python 3.12 && uv pip install -r requirements.txt",
+    "icons": "node scripts/icons.cjs",
+    "prestart": "npm run icons",
+    "start": "electron .",
+    "test:engine": ".venv\\Scripts\\python.exe -m unittest discover -s test -p \"test_*.py\"",
+    "test:ui": "node --test --test-concurrency=1 test/*.test.cjs",
+    "test": "npm run icons && npm run test:engine && npm run test:ui",
+    "build:engine": "node scripts/build-engine.cjs",
+    "dist": "npm run icons && npm run build:engine && electron-builder --win nsis portable msi --x64 --publish never -c.win.signExecutable=false",
+    "verify:release": "node scripts/verify-release.cjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "lucide": "1.94.0",
+    "playwright-core": "1.66.0"
+  },
+  "build": {
+    "appId": "com.23apps.pdf",
+    "msiProjectCreated": "./scripts/msi-project.cjs",
+    "directories": {
+      "output": "artifacts/${version}"
+    },
+    "files": [
+      "desktop/**",
+      "ui/**",
+      "assets/icon.ico",
+      "assets/icon.png",
+      "assets/ocr/BIZUDGothic-*.ttf",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/${version}/worker/pdf-worker",
+        "to": "engine"
+      },
+      {
+        "from": "assets/example.pdf",
+        "to": "assets/example.pdf"
+      },
+      {
+        "from": ".",
+        "to": "notices",
+        "filter": ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/**/*"]
+      },
+      {
+        "from": "ui/lucide-LICENSE",
+        "to": "notices/licenses/lucide.txt"
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "artifactName": "23-PDF-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "23-PDF-Portable-${version}.${ext}"
+    },
+    "msi": {
+      "artifactName": "23-PDF-Setup-${version}.${ext}",
+      "upgradeCode": "FCE96AF3-C087-5918-B5D6-4A13BA57A958",
+      "oneClick": false,
+      "perMachine": false,
+      "runAfterFinish": false
+    },
+    "nsis": {
+      "installerLanguages": [
+        "en_US"
+      ],
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
