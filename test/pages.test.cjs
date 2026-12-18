@@ -174,7 +174,12 @@ test('organize pages, append PDFs and edit selections in independent windows', {
   // Recycled rows must leave the keyboard and pointer attached to the list.
   await page.bringToFront()
   const main = await app.browserWindow(page)
-  await main.evaluate(win=>win.setSize(960,650))
+  // The two extracted documents are separate native windows. The page list
+  // cancels its active drag on blur, so focus the window before dragging.
+  await main.evaluate(win=>{
+    win.setSize(960,650)
+    win.focus()
+  })
   await page.waitForFunction(()=>innerWidth < 1000)
   await page.click('#openHome')
   await ready(page,30)
@@ -187,6 +192,7 @@ test('organize pages, append PDFs and edit selections in independent windows', {
   await page.keyboard.press('Home')
   await at(page,0)
   await select(1,'Control')
+  await page.waitForFunction(()=>document.hasFocus() && document.visibilityState === 'visible')
   const start = await thumb(0).boundingBox()
   const list = await page.locator('#thumbnails').boundingBox()
   await page.mouse.move(start.x+35,start.y+45)
