@@ -113,7 +113,10 @@ try {
         $unpacked.Remove($path)
         if ($file.File -eq 'mainExecutable' -and $path -eq "$($package.productName).exe") { $main = $file.Component_ }
     }
-    if ($unpacked.Count) { throw "Missing from MSI: $($unpacked.Keys -join ', ')" }
+    # electron-builder adds the NSIS elevation helper to win-unpacked only
+    # after building the installers. Windows Installer handles its own elevation.
+    $missing = @($unpacked.Keys | Where-Object { $_ -ne 'resources\elevate.exe' })
+    if ($missing.Count) { throw "Missing from MSI: $($missing -join ', ')" }
     if (-not $main) { throw 'Missing MSI main executable.' }
     $models = @(Get-ChildItem -LiteralPath (Join-Path $root 'assets\ocr') -Filter '*.traineddata' -File)
     if ($models.Count -ne 11) { throw 'Expected all 11 OCR language models.' }
