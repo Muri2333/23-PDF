@@ -26,7 +26,7 @@ Choose **one** package from [GitHub Releases](https://github.com/Muri2333/23-PDF
 
 The v0.5.0 Windows builds are **unsigned**. Windows may display an unknown publisher warning. Check the download source and compare the SHA-256 hash before running a file. Follow your device's security policy.
 
-**[Code signing policy](docs/Code-Signing-Policy-2026-12-19.md)** · The SignPath Foundation has received our application for future Windows releases. Approval is pending.
+See the [Code signing policy](docs/Code-Signing-Policy-2026-12-19.md) for the current signing status and plans for future releases.
 
 <details>
 <summary><strong>Verify a download and deploy the MSI</strong></summary>

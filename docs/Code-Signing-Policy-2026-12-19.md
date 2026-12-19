@@ -4,13 +4,11 @@
 
 The [v0.5.0 Windows downloads](https://github.com/Muri2333/23-PDF/releases/tag/v0.5.0) are **unsigned**, including the MSI, Setup EXE and portable EXE. A matching checksum alone does not authenticate a publisher.
 
-The SignPath Foundation acknowledged receipt of the 23-PDF application on 2026-12-18. As of 2026-12-19, approval is pending. No release has been signed through SignPath.
+As of 2026-12-19, 23-PDF has no code signing certificate. The SignPath Foundation declined the initial application. The project may apply again as community adoption grows.
 
 ## Planned signing process
 
-If the application is approved, releases with verified SignPath signatures will carry this attribution in their release notes.
-
-> Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org/).
+If a future application succeeds, the release notes will identify the signing service and certificate publisher after the signatures have been verified.
 
 The proposed committer, reviewer of external contributions and signing approver is [Muri2333](https://github.com/Muri2333). Repository and signing access require multifactor authentication before signing begins. The maintainer reviews the source, release tag, build origin and requested files before manually approving each signing request. Report suspected misuse through the [security reporting process](../SECURITY.md).
 
