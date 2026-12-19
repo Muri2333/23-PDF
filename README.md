@@ -24,7 +24,9 @@ Choose **one** package from [GitHub Releases](https://github.com/Muri2333/23-PDF
 | [**Setup (.exe)**](https://github.com/Muri2333/23-PDF/releases/download/v0.5.0/23-PDF-Setup-0.5.0.exe) | Use the standard setup wizard and choose an installation directory. |
 | [**Portable (.exe)**](https://github.com/Muri2333/23-PDF/releases/download/v0.5.0/23-PDF-Portable-0.5.0.exe) | Run without installing. The application still uses local preferences and temporary files. |
 
-The Windows builds are **unsigned**. Windows may display an unknown publisher warning. Check the download source and compare the SHA-256 hash before running a file. Follow your device's security policy.
+The v0.5.0 Windows builds are **unsigned**. Windows may display an unknown publisher warning. Check the download source and compare the SHA-256 hash before running a file. Follow your device's security policy.
+
+**[Code signing policy](docs/Code-Signing-Policy-2026-12-19.md)** · The SignPath Foundation has received our application for future Windows releases. Approval is pending.
 
 <details>
 <summary><strong>Verify a download and deploy the MSI</strong></summary>
@@ -112,7 +114,10 @@ The desktop shell uses Electron. A local Python process uses PDFium for page ins
 
 ## Help and contributions
 
-For everyday questions, see the [user guide and keyboard shortcuts](docs/USER_GUIDE.md). [Open an issue](https://github.com/Muri2333/23-PDF/issues) for a reproducible bug or a feature request. Use the sample document or a synthetic test case. Keep personal documents out of issues, screenshots and pull requests. Follow the [security reporting guide](SECURITY.md) for sensitive reports.
+- Start with the [user guide and keyboard shortcuts](docs/USER_GUIDE.md).
+- Ask questions, share a workflow or suggest an improvement in [GitHub Discussions](https://github.com/Muri2333/23-PDF/discussions).
+- [Open an issue](https://github.com/Muri2333/23-PDF/issues) for a reproducible bug. Include the app version, Windows version and steps to reproduce it with the sample PDF or a synthetic document.
+- Keep private documents and personal details out of public posts and screenshots. Follow the [security reporting guide](SECURITY.md) for sensitive reports.
 
 ## License
 
