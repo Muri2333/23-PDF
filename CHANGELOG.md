@@ -2,6 +2,14 @@
 
 [Download Windows releases](https://github.com/Muri2333/23-PDF/releases)
 
+## [0.6.0](docs/releases/v0.6.0.md) · 2026-12-19
+
+- Added light and dark themes with a shared preference across windows and restarts. The Windows caption buttons follow the same theme as the editor.
+- Improved offline OCR on faint, low-resolution, tilted and mixed-language pages. Recognition now estimates font family, weight and italics, groups compatible lines into paragraphs and keeps detected table cells separate.
+- Added font feedback in Properties and kept the last successful preview visible when a replacement cannot be rendered.
+- Added page change indicators, keyboard navigation for text and image objects, and clearer crop limits. Compare PDFs can show outlines or individual changed pixels.
+- Added regression checks for saved OCR text, table borders, font reuse, keyboard access, theme switching and the packaged app version.
+
 ## 0.5.0 · 2026-12-18
 
 - Published the original 23-PDF code under GPL v3 with an illustrated overview, user guide, contribution instructions and third-party notices.

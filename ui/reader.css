@@ -5,6 +5,8 @@
   transform-origin:top left;
   color:transparent;
   -webkit-text-fill-color:transparent;
+  /* The raster supplies the glyphs, including in Windows contrast themes. */
+  forced-color-adjust:none;
   pointer-events:none;
   user-select:none;
 }
@@ -14,6 +16,6 @@
   cursor:text;
 }
 .readText::selection {color:transparent;background:#72d8c2aa}
-.readText.match {background:#ffc94968}
+.readText.match {background:#ffc94968;box-shadow:0 2px #ab6900}
 .readText.selected {z-index:3;outline:2px solid #109e82;outline-offset:2px}
 .readText.selected.match {background:#ffba3060}

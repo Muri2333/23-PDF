@@ -43,6 +43,11 @@ test('side panels resize independently, persist across reloads and preserve a us
   }
   const width = selector=>page.locator(selector).first().evaluate(el=>el.offsetWidth)
   await open()
+  // The editor cancels a drag when the native window loses focus.
+  // Start only after the test window has finished activating.
+  await page.bringToFront()
+  await win.evaluate(w=>w.focus())
+  await page.waitForFunction(()=>document.hasFocus() && document.visibilityState === 'visible')
   const left = await width('#pages'), right = await width('#props')
   const thumb = await width('.thumb .frame')
   await drag('#pagesResize',90)

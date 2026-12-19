@@ -24,15 +24,18 @@ export async function compareDocuments(ui,api,model) {
     else element.removeAttribute('src')
   }
   function render() {
-    if (!pair) return
+    ui.diffStyle.disabled = !ui.showDiff.checked
+    if (!pair || displayed !== target) return
+    const highlight = ui.showDiff.checked && pair.changed && !!pair.left && !!pair.right
+    const pixels = ui.diffStyle.value === 'pixels'
     setImage(ui.beforeImage,pair.left)
-    setImage(ui.afterImage,pair.right && ui.showDiff.checked ? pair.diff : pair.right)
+    setImage(ui.afterImage,highlight ? (pixels ? pair.pixels : pair.diff) : pair.right)
     ui.compareStatus.className = pair.changed ? 'changed' : ''
     ui.compareStatus.textContent = !pair.left ? t('Only in the comparison PDF') :
       !pair.right ? t('Only in the current PDF') :
       !pair.changed ? t('No visible changes on this page') :
       t('{n}% of pixels changed',{n:pair.percent < .01 ? '<0.01' : pair.percent.toFixed(2)}) +
-        (ui.showDiff.checked ? ' · ' + t('Highlighted in red') : '')
+        (highlight ? ' · ' + t(pixels ? 'Highlighted in red' : 'Outlined in red') : '')
   }
   async function scan() {
     if (pending || closed) return
@@ -108,8 +111,10 @@ export async function compareDocuments(ui,api,model) {
     ui.compareNumber.onkeydown = e=>{ if (e.key === 'Enter') ui.compareNumber.blur() }
     ui.nextDiff.onclick = ()=>difference(1)
     ui.prevDiff.onclick = ()=>difference(-1)
-    ui.showDiff.onchange = render
+    ui.showDiff.onchange = ui.diffStyle.onchange = render
     ui.showDiff.checked = true
+    ui.diffStyle.disabled = false
+    ui.diffStyle.value = 'outline'
     zoom(false)
     ui.compareZoom.onclick = ()=>zoom(!ui.comparePanes.classList.contains('enlarged'))
     ui.compareClose.onclick = ()=>dialog.close()
@@ -125,7 +130,7 @@ export async function compareDocuments(ui,api,model) {
     dialog.onclose = null
     setImage(ui.beforeImage,null)
     setImage(ui.afterImage,null)
-    for (const node of dialog.querySelectorAll('button,input')) node.onclick = node.onchange = node.onkeydown = null
+    for (const node of dialog.querySelectorAll('button,input,select')) node.onclick = node.onchange = node.onkeydown = null
     await api.compareClose()
   }
 }

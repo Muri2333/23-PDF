@@ -1,5 +1,11 @@
 # Offline OCR data
 
+23-PDF samples text from different parts of each scanned page. The editor selects from 11 local language models and can combine models on multilingual pages. The interface language is independent. See the [scan workflow and limitations](../../docs/USER_GUIDE.md#recognize-scans) and [OCR regression tests](../../CONTRIBUTING.md#focused-checks).
+
+The engine can estimate the printed typeface using supported fonts already installed in Windows and the bundled Japanese fonts below. Model selection and font matching run on the device.
+
+## Language models
+
 The local engine reads bundled Tesseract fast language models from this directory.
 The files come from [tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd)
 at revision `87416418657359cb625c412a48b6e1d6d41c29bd`, with the upstream Apache 2.0 license in `LICENSE`.

@@ -34,6 +34,10 @@ function verifyBundle() {
     'ui/tools.mjs','ui/compare.mjs','ui/organizer.mjs','ui/organizer.css','ui/tools.css',
     'ui/style.css','ui/sample.png','assets/icon.png','assets/icon.ico'].map(file=>path.normalize(file))
   const files = asar.listPackage(archive).map(name=>name.slice(1))
+  const metadata = JSON.parse(asar.extractFile(archive,'package.json'))
+  assert.equal(metadata.version,version,'Unexpected package version')
+  assert.ok(asar.extractFile(archive,path.normalize('ui/index.html')).toString('utf8')
+    .includes('<small>'+version+'</small>'),'Unexpected title bar version')
   for (const name of required) {
     assert.ok(files.includes(name),'Missing from app archive: ' + name)
     assert.ok(asar.extractFile(archive,name).equals(fs.readFileSync(path.join(root,name))), 'Rebuild required: '+name)
@@ -68,9 +72,9 @@ function testPackaged() {
     [path.join(root,'.venv/Scripts/python.exe'),['-m','unittest','test.test_tools','test.test_ocr']],
     // Native windows compete for focus. A blur intentionally cancels a drag.
     [process.execPath,['--test','--test-concurrency=1','test/desktop.test.cjs','test/panel.test.cjs','test/signed.test.cjs',
-      'test/pages.test.cjs','test/organizer.test.cjs','test/ocr-ui.test.cjs','test/page-tools.test.cjs',
+      'test/pages.test.cjs','test/organizer.test.cjs','test/ocr-ui.test.cjs','test/page-tools.test.cjs','test/crop.test.cjs',
       'test/resize.test.cjs','test/languages.test.cjs','test/layout-copy.test.cjs','test/read-mode.test.cjs',
-      'test/scan-fit.test.cjs']]
+      'test/scan-fit.test.cjs','test/editor-access.test.cjs','test/theme.test.cjs']]
   ]) {
     const result = spawnSync(file,args,{cwd:root,stdio:'inherit',windowsHide:true,env})
     if (result.error) throw result.error

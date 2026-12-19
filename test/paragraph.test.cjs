@@ -56,6 +56,92 @@ test('rejects occupied areas, duplicate layers and mixed text on one line', () =
   }
 })
 
+// OCR fits each recognized line independently. PDF inspection reports the
+// synthetic top of the text box and its offset to the printed baseline.
+function recognized(id,baseline,overrides = {}) {
+  const size = overrides.size ?? 12
+  return row(id,baseline-size*.92,{
+    ocr:true,size,baseline:size*.92,h:size*1.2,lineHeight:size*1.2,
+    originalFont:'ArialMT',w:208,...overrides
+  })
+}
+
+test('every line of the scanned report selects the same complete paragraph', () => {
+  // Rounded PDFium measurements from test/ocr_samples.py's BODY scan.
+  const lines = [
+    [34.57,53.13,16.29,14.99,341.6,'Please review the enclosed report before Friday.'],
+    [33.71,75.71,16.29,14.99,337.73,'The first delivery will arrive on the morning train.'],
+    [34.00,98.62,15.98,14.70,323.17,'Contact the office if the date needs to change.'],
+    [34.57,121.13,16.29,14.99,319.26,'Keep this document for your monthly records.']
+  ].map(([x,y,size,baseline,w,text],i) =>
+    recognized('t'+i,y+baseline,{x,y,size,baseline,w,text,color:'#142638'}))
+  for (const selected of lines) {
+    const result = paragraphFor(lines,selected)
+    assert.deepEqual(result?.lines,lines)
+    assert.equal(result.text,lines.map(item=>item.text).join(' '))
+    assert.ok(Math.abs(result.lineHeight-68/3)<.001)
+  }
+})
+
+test('uses OCR baselines despite noisy fitted sizes, ink and left bearings', () => {
+  const a = recognized('a',30,{text:'A printed sentence that continues'})
+  const b = recognized('b',46.5,{text:'across several scanned lines',size:10.7,x:42.6,color:'#1b1718'})
+  const c = recognized('c',61,{text:'with a short ending.',size:12.9,x:39.5,w:100,color:'#090d10'})
+  const items = Object.freeze([c,a,b].map(Object.freeze))
+  for (const selected of items) {
+    const result = paragraphFor(items,selected)
+    assert.deepEqual(result?.lines,[a,b,c])
+    assert.equal(result.lineHeight,15.5)
+    assert.equal(result.width,b.x+b.w-a.x)
+    assert.equal(result.text,'A printed sentence that continues across several scanned lines with a short ending.')
+  }
+  const digital = items.map(({ocr,...rest})=>rest)
+  for (const item of digital) assert.equal(paragraphFor(digital,item),null)
+})
+
+test('keeps scanned paragraphs in separate columns and splits extra leading', () => {
+  const left = [20,35,50,70,85].map((baseline,i)=>recognized('l'+i,baseline,{x:40+i%2}))
+  const right = left.map(item=>({...item,id:'r'+item.id,x:item.x+234}))
+  const items = [...right,...left].reverse()
+  for (const column of [left,right]) {
+    for (const [i,item] of column.entries()) {
+      assert.deepEqual(paragraphFor(items,item)?.lines,i<3 ? column.slice(0,3) : column.slice(3))
+    }
+  }
+})
+
+test('does not add spaces between Japanese OCR lines or remove existing spaces', () => {
+  const face = {font:'BIZ UDGothic',originalFont:'BIZUDGothic'}
+  const a = recognized('a',30,{...face,text:'明日の 会議は午前九時に'})
+  const b = recognized('b',45,{...face,text:'始まります。'})
+  assert.equal(paragraphFor([a,b],b).text,'明日の 会議は午前九時に始まります。')
+})
+
+test('does not reflow OCR table cells, isolated labels, existing paragraphs or incompatible lines', () => {
+  const a = recognized('a',30)
+  for (const change of [{ocrCell:true},{ocr:false},{flowWidth:210},{x:48},{size:17},{font:'Georgia'},
+    {originalFont:'Georgia-Bold'},{bold:true},{italic:true},{color:'#a23333'},{text:'2. Next step'}]) {
+    const b = recognized('b',45,change)
+    for (const selected of [a,b]) assert.equal(paragraphFor([a,b],selected),null,JSON.stringify(change))
+  }
+  const cells = [30,45,60].flatMap((baseline,i)=>[
+    recognized('name'+i,baseline,{text:'Total',w:27}),
+    recognized('price'+i,baseline,{text:'120.00',x:120,w:32})
+  ])
+  for (const item of cells) assert.equal(paragraphFor(cells,item),null)
+  const labels = ['Invoice number','Delivery details','Printed copy','Original document']
+    .map((text,i)=>recognized('label'+i,30+i*15,{text,w:96}))
+  for (const item of labels) assert.equal(paragraphFor(labels,item),null)
+})
+
+test('rejects an OCR reflow area occupied by a fragment, duplicate or image', () => {
+  const a = recognized('a',30), b = recognized('b',45,{x:42,w:85})
+  for (const obstacle of [recognized('c',30),recognized('c',45,{x:140,ocrCell:true}),
+    recognized('c',46,{x:145,type:'image'}),recognized('c',37)]) {
+    assert.equal(paragraphFor([a,b,obstacle],b),null)
+  }
+})
+
 test('wraps measured words, preserving explicit breaks, blank lines and Turkish letters', () => {
   const measure = text => [...text].reduce((sum,ch)=>sum+(ch==='W'?2:1),0)
   assert.equal(wrapText('İzmir gölü\n\nA W 3\r\nAnkara\n',5,measure),'İzmir\ngölü\n\nA W\n3\r\nAnkar\na\n')

@@ -15,7 +15,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import RectangleObject
 from reportlab.pdfgen.canvas import Canvas
 
-from engine import worker
+from engine import compare, worker
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,6 +151,7 @@ class ToolTests(unittest.TestCase):
         self.assertFalse(same['changed'])
         self.assertEqual(same['percent'], 0)
         self.assertEqual(same['left'], same['diff'])
+        self.assertNotIn('pixels', same)
         change = dict(doc.inspect(0)['objects'][0], page=0, text='Title 002')
         result = doc.compare_page(0, 0, [change])
         self.assertTrue(result['changed'])
@@ -163,6 +164,11 @@ class ToolTests(unittest.TestCase):
         self.assertTrue(changed and marked)
         self.assertLess(marked[0], changed[0])
         self.assertGreater(marked[2], changed[2])
+        self.assertIsNone(ImageChops.difference(right, diff).crop(changed).getbbox())
+        pixels = decode_image(result['pixels'])
+        mask = compare.difference(left, right, right.size)
+        colored = ImageChops.difference(right, pixels).convert('L').point(lambda x: 255 if x else 0)
+        self.assertIsNone(ImageChops.difference(colored, mask).getbbox())
         self.assertEqual(doc.compare_page(0, 0, [change], True),
                          dict(changed=True, percent=result['percent']))
         self.assertTrue(doc.compare_page(0, 1, [], True)['changed'])
@@ -171,6 +177,7 @@ class ToolTests(unittest.TestCase):
             self.assertEqual(result['percent'], 100)
             self.assertIsNone(result[missing])
             self.assertTrue(result['diff'])
+            self.assertNotIn('pixels', result)
         for pair in ((-1, 0), (0, 2), (None, None)):
             with self.assertRaises(ValueError):
                 doc.compare_page(*pair, [])
@@ -178,6 +185,43 @@ class ToolTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'compare first'):
             doc.compare_page(0, 0, [])
         self.assertEqual(doc.compose([0, 1], []), data)
+
+    def test_comparison_outlines_keep_text_and_separate_far_apart_changes(self):
+        mask = Image.new('L', (320, 180))
+        for region in ((15, 18, 32, 38), (208, 20, 218, 36), (15, 140, 32, 154)):
+            mask.paste(255, region)
+        for paper, ink in [('white', 'black'), ('black', 'white')]:
+            with self.subTest(paper=paper):
+                image = Image.new('RGB', mask.size, paper)
+                image.paste(ink, (4, 26, 46, 28))
+                frame = compare.outline_changes(image, mask)
+                painted = ImageChops.difference(image, frame)
+                self.assertIsNotNone(painted.crop((0, 0, 60, 60)).getbbox())
+                self.assertIsNotNone(painted.crop((190, 0, 240, 60)).getbbox())
+                self.assertIsNotNone(painted.crop((0, 120, 60, 180)).getbbox())
+                self.assertIsNone(painted.crop((4, 26, 46, 28)).getbbox())
+                self.assertIsNone(painted.crop((60, 0, 190, 180)).getbbox())
+                self.assertIsNone(painted.crop((0, 60, 320, 120)).getbbox())
+
+        # Check both dark artwork and the surrounding white paper on one page.
+        mixed = Image.new('RGB', mask.size, 'white')
+        mixed.paste('black', (170, 0, 255, 70))
+        mixed.paste('white', (192, 26, 233, 28))
+        painted = ImageChops.difference(mixed, compare.outline_changes(mixed, mask))
+        self.assertIsNotNone(painted.crop((190, 0, 240, 60)).getbbox())
+        self.assertIsNone(painted.crop((192, 26, 233, 28)).getbbox())
+
+    def test_comparison_keeps_the_sample_heading_readable(self):
+        doc = self.open(SAMPLE.read_bytes())
+        doc.compare_open(SAMPLE)
+        title = next(obj for obj in doc.inspect(0)['objects'] if obj.get('text') == 'Above the lake')
+        result = doc.compare_page(0, 0, [dict(title, page=0, text='By the lake')])
+        left, right, preview = (decode_image(result[key]) for key in ('left', 'right', 'diff'))
+        changed = compare.difference(left, right, right.size).getbbox()
+        painted = ImageChops.difference(right, preview)
+        self.assertIsNotNone(changed)
+        self.assertIsNotNone(painted.getbbox())
+        self.assertIsNone(painted.crop(changed).getbbox())
 
     def test_view_only_documents_allow_visual_comparison(self):
         data = fixture(protected=True)

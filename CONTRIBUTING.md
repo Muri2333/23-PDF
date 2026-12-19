@@ -27,7 +27,7 @@ The optional signature test uses an isolated Python environment and in-memory te
 - `desktop/` owns native dialogs, window restrictions, file change detection and worker lifecycle.
 - `desktop/languages.cjs` lists supported languages and translates native dialog labels. `ui/i18n.mjs` applies the catalogs in `ui/locales/`. `ui/resize.mjs` manages the panel dividers.
 - `engine/worker.py` owns immutable source snapshots, page checks, previews and verified file replacement. `engine/pages.py` assembles selected PDF pages. `engine/objects.py` inspects PDFium objects, edits content and embeds Unicode font subsets.
-- `engine/ocr.py` recognizes lines and reconstructs editable scans. `engine/compare.py` renders and highlights visual differences at a common scale.
+- `engine/ocr.py` selects language models and reconstructs editable scans. `engine/ocr_preprocess.py` handles alignment and recognition filters. `engine/ocr_layout.py` separates rows and cells. `engine/ocr_fonts.py` compares printed shapes with supported typefaces. `engine/compare.py` renders and highlights visual differences at a common scale.
 - `ui/app.js` handles the editor. `ui/pages.mjs` manages thumbnail selection, dragging and page menus. `ui/document.mjs` tracks page order, sparse changes and undo history. `ui/paragraph.mjs` detects paragraphs and wraps text.
 - `ui/reader.mjs` aligns selectable text to the rendered page for reading and search.
 - `ui/organizer.mjs` renders the full-window page grid. `ui/tools.mjs` handles page actions and dialogs. `ui/compare.mjs` coordinates interactive comparisons and background page checks.
@@ -39,9 +39,15 @@ The optional signature test uses an isolated Python environment and in-memory te
 1. Fork the repository and create a branch from `main`. Keep each change focused on a single behavior.
 2. Reproduce a bug with generated data or the bundled sample. Never commit customer documents, signing keys, saved profiles or personal screenshots.
 3. Add a regression test. For PDF edits, save a copy and reopen it. Check extraction and visual appearance where applicable. Verify that other pages and original files are unchanged.
-4. For UI changes, check a narrow window and both reading and editing modes. Keep the keys and placeholders aligned across all 11 catalogs. Update native dialog strings in `desktop/languages.cjs` when necessary.
+4. For UI changes, check both themes in a narrow window in reading and editing modes. Include the Windows caption buttons in a native window check because a web view screenshot omits them. Keep keys and placeholders aligned across all 11 catalogs. Update native dialog strings in `desktop/languages.cjs` when necessary.
 5. Run `npm test` on an interactive Windows desktop. Keep the UI tests serial because windows compete for focus. The font tests use Windows fonts including Arial, Calibri, Courier New, Georgia, Segoe UI, Times New Roman and Verdana.
 6. Report what you tested in the pull request and mention any checks you could not run. Contributions to the original project code are under [GPL-3.0-only](LICENSE). Document the origin and license of any third-party material.
+
+### Focused checks
+
+Run `.venv\Scripts\python.exe -m unittest discover -s test -p "test_ocr*.py"` for the OCR tests. The synthetic scans in `test/ocr_samples.py` vary resolution, blur, tilt, typeface and contrast without using user files. When changing recognition, check the text extracted from the saved PDF and the rendered page after editing or removing a line.
+
+Run `npm run icons` followed by `node --test --test-concurrency=1 test/theme.test.cjs test/ocr-ui.test.cjs` to exercise theme switching, profile persistence, paragraph editing and individual table cells in Electron.
 
 ## Windows releases
 

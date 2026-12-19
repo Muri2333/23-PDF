@@ -6,7 +6,7 @@ Include the version, Windows build, package type, steps to reproduce and observe
 
 ## Using 23-PDF
 
-- Use the latest [release](https://github.com/Muri2333/23-PDF/releases/latest) and verify the package checksum. The initial Windows builds are unsigned. A checksum helps detect a changed download and does not authenticate the publisher.
+- Use the latest [release](https://github.com/Muri2333/23-PDF/releases/latest) and verify the package checksum. The [Windows signing policy](docs/Code-Signing-Policy-2026-12-19.md) lists the signing status for the current release. A checksum helps detect a changed download and does not authenticate the publisher.
 - PDF parsing and OCR run locally in a separate process with the current user's file access. Treat untrusted PDFs with care. Report unexpected file access, process launches or network activity privately.
 - Work on a copy of important documents. An unsigned working copy no longer carries the original digital signature. The editor does not verify certificate trust.
 - Do not rely on text deletion or cropping to remove confidential information. Use a dedicated redaction workflow before sharing sensitive documents.

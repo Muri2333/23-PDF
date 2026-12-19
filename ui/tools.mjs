@@ -96,30 +96,58 @@ async function cropDialog(ui,api,model,ids) {
   const page = ids[0], image = ui.cropImage, surface = ui.cropSurface
   const inputs = {left:ui.cropLeft, right:ui.cropRight, top:ui.cropTop, bottom:ui.cropBottom}
   ui.cropTitle.lastChild.textContent = t(ids.length === 1 ? 'Crop page' : 'Crop {n} pages',{n:ids.length})
-  ui.cropInfo.textContent = ids.length === 1 ? t('Preview of page {n}',{n:model.order.indexOf(page)+1}) :
+  const preview = ids.length === 1 ? t('Preview of page {n}',{n:model.order.indexOf(page)+1}) :
     t('Preview of the first page. These margins apply to all {n} selected pages.',{n:ids.length})
   image.src = await api.render({page,edits:model.edits(page),scale:1.4})
   await image.decode()
-  const resize = new ResizeObserver(()=>{
-    const factor = Math.min((ui.cropStage.clientWidth-28)/image.naturalWidth,(ui.cropStage.clientHeight-28)/image.naturalHeight)
+  const resize = new ResizeObserver(([{contentRect}])=>{
+    const factor = Math.min(contentRect.width/image.naturalWidth,contentRect.height/image.naturalHeight)
     surface.style.width = Math.round(image.naturalWidth*factor) + 'px'
     surface.style.height = Math.round(image.naturalHeight*factor) + 'px'
   })
   resize.observe(ui.cropStage)
+  // Keep tenths of a percent as integers until export so every valid 98% pair
+  // is accepted, even if its two decimal fractions would round above 0.98.
+  const full = 1000, limit = 980
   let sides, gesture
+  function feedback(errors = [],invalid = new Set()) {
+    const stale = errors.length > 0
+    const message = stale ? [...errors,t('Preview shows the last valid margins.')].join(' ') : preview
+    if (ui.cropInfo.textContent !== message) ui.cropInfo.textContent = message
+    ui.cropInfo.classList.toggle('error',stale)
+    ui.cropBox.classList.toggle('stale',stale)
+    for (const [side,input] of Object.entries(inputs)) {
+      if (invalid.has(side)) input.setAttribute('aria-invalid','true')
+      else input.removeAttribute('aria-invalid')
+    }
+  }
   function apply(values) {
+    if (!sides || ui.cropBox.classList.contains('stale')) feedback()
     sides = values
     for (const [side,input] of Object.entries(inputs)) {
-      const n = Math.round(values[side]*1000)/10
+      const n = values[side]/10
       if (document.activeElement !== input) input.value = n
-      ui.cropBox.style[side] = n + '%'
+      ui.cropShade.style[side] = ui.cropBox.style[side] = n + '%'
     }
     ui.cropApply.disabled = !Object.values(values).some(v=>v>0)
   }
   for (const input of Object.values(inputs)) input.oninput = ()=>{
-    const values = Object.fromEntries(Object.entries(inputs).map(([key,el])=>[key,el.valueAsNumber/100]))
-    if (!Object.values(inputs).every(el=>el.value && el.validity.valid) ||
-        values.top+values.bottom > .98 || values.left+values.right > .98) {
+    const values = {}, invalid = new Set(), errors = []
+    for (const [side,el] of Object.entries(inputs)) {
+      if (!el.validity.valid) invalid.add(side)
+      else values[side] = Math.round(el.valueAsNumber*10)
+    }
+    if (invalid.size) errors.push(t('Use values from 0% to 98% in 0.1% steps.'))
+    if (!invalid.has('left') && !invalid.has('right') && values.left + values.right > limit) {
+      invalid.add('left').add('right')
+      errors.push(t('Left and right must total 98% or less.'))
+    }
+    if (!invalid.has('top') && !invalid.has('bottom') && values.top + values.bottom > limit) {
+      invalid.add('top').add('bottom')
+      errors.push(t('Top and bottom must total 98% or less.'))
+    }
+    if (errors.length) {
+      feedback(errors,invalid)
       ui.cropApply.disabled = true
       return
     }
@@ -129,7 +157,7 @@ async function cropDialog(ui,api,model,ids) {
   ui.resetCrop.onclick()
   const point = e=>{
     const rect = surface.getBoundingClientRect()
-    return {x:clamp((e.clientX-rect.left)/rect.width,0,1),y:clamp((e.clientY-rect.top)/rect.height,0,1)}
+    return {x:Math.round((e.clientX-rect.left)*full/rect.width),y:Math.round((e.clientY-rect.top)*full/rect.height)}
   }
   surface.onpointerdown = e=>{
     if (e.button !== 0) return
@@ -139,29 +167,39 @@ async function cropDialog(ui,api,model,ids) {
     const corner = e.target.dataset.corner
     const hasCrop = Object.values(sides).some(n=>n>0)
     const move = !corner && e.target === ui.cropBox && hasCrop
-    gesture = {x,y,move,sides,corner,
-      fixedX:corner ? (corner[1] === 'l' ? 1-sides.right : sides.left) : x,
-      fixedY:corner ? (corner[0] === 't' ? 1-sides.bottom : sides.top) : y}
+    gesture = {x,y,move,sides,corner}
     surface.setPointerCapture(e.pointerId)
   }
   surface.onpointermove = e=>{
     if (!gesture) return
     const {x,y} = point(e)
-    const {fixedX,fixedY,sides:s} = gesture
+    const {corner,sides:s} = gesture
+    const dx = x-gesture.x, dy = y-gesture.y
     let margins
-    if (gesture.move) {
-      const dx = clamp(x-gesture.x,-s.left,s.right)
-      const dy = clamp(y-gesture.y,-s.top,s.bottom)
-      margins = {left:s.left+dx,right:s.right-dx,top:s.top+dy,bottom:s.bottom-dy}
+    if (corner) {
+      // A handle can sit outside its edge. Use the delta from the grab and
+      // keep the opposite corner fixed, including at the minimum crop size.
+      margins = {...s}
+      if (corner[1] === 'l') margins.left = clamp(s.left+dx,0,limit-s.right)
+      else margins.right = clamp(s.right-dx,0,limit-s.left)
+      if (corner[0] === 't') margins.top = clamp(s.top+dy,0,limit-s.bottom)
+      else margins.bottom = clamp(s.bottom-dy,0,limit-s.top)
+    } else if (gesture.move) {
+      const mx = clamp(dx,-s.left,s.right), my = clamp(dy,-s.top,s.bottom)
+      margins = {left:s.left+mx,right:s.right-mx,top:s.top+my,bottom:s.bottom-my}
     } else {
-      if (Math.abs(x-fixedX)<.02 || Math.abs(y-fixedY)<.02) return
-      margins = {left:Math.min(x,fixedX),right:1-Math.max(x,fixedX),top:Math.min(y,fixedY),bottom:1-Math.max(y,fixedY)}
+      const endX = clamp(x,0,full), endY = clamp(y,0,full)
+      if (Math.abs(endX-gesture.x)<full-limit || Math.abs(endY-gesture.y)<full-limit) return
+      margins = {left:Math.min(endX,gesture.x),right:full-Math.max(endX,gesture.x),
+        top:Math.min(endY,gesture.y),bottom:full-Math.max(endY,gesture.y)}
     }
-    for (const key in margins) margins[key] = Math.round(margins[key]*1000)/1000
     apply(margins)
   }
   surface.onpointerup = surface.onpointercancel = surface.onlostpointercapture = ()=>{ gesture = null }
-  try { return await ask(ui.cropDialog,ui.cropApply,()=>sides) }
+  try {
+    return await ask(ui.cropDialog,ui.cropApply,()=>Object.fromEntries(
+      Object.entries(sides).map(([side,value])=>[side,value/full])))
+  }
   finally {
     resize.disconnect()
     image.removeAttribute('src')

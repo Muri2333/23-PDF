@@ -3,7 +3,7 @@ from base64 import b64encode
 from contextlib import closing
 from io import BytesIO
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 
 def raster(page, scale):
@@ -46,6 +46,51 @@ def difference(left, right, size):
     return mask
 
 
+def spans(projection, gap):
+    """Yield half-open intervals, joining changes separated by at most gap pixels."""
+    start = end = None
+    for index, occupied in enumerate(projection):
+        if not occupied:
+            continue
+        if start is None:
+            start = index
+        elif index - end > gap:
+            yield start, end
+            start = index
+        end = index + 1
+    if start is not None:
+        yield start, end
+
+
+def outline_changes(image, mask):
+    # Pillow computes occupied rows and columns in native code. Keep separate
+    # changes on a line distinct without scanning individual pixels in Python.
+    width, height = mask.size
+    margin = max(5, round(max(mask.size) / 160))
+    stroke = max(2, margin // 3)
+    borders = Image.new('L', mask.size)
+    draw = ImageDraw.Draw(borders)
+    for top, bottom in spans(mask.getprojection()[1], 2 * margin):
+        columns, _ = mask.crop((0, top, width, bottom)).getprojection()
+        # A matching letter inside a changed word should not split its frame.
+        # Cap the gap for tall graphics so distant columns stay independent.
+        gap = max(2 * margin, min(bottom - top, 12 * margin))
+        for left, right in spans(columns, gap):
+            box = (max(0, left - margin), max(0, top - margin),
+                   min(width, right + margin) - 1, min(height, bottom + margin) - 1)
+            draw.rectangle(box, outline=255, width=stroke)
+
+    # Fade the frame over high-contrast strokes, including light lettering
+    # inside a dark figure on an otherwise white page.
+    luminance = image.convert('L')
+    backdrop = luminance.filter(ImageFilter.BoxBlur(2 * margin))
+    contrast = ImageChops.difference(luminance, backdrop)
+    paper = contrast.point(lambda value: min(255, max(0, (160 - value) * 2)))
+    marked = image.copy()
+    marked.paste('#e21b44', mask=ImageChops.darker(borders, paper))
+    return marked
+
+
 def compare_pages(first, second, summary=False):
     pages = [page for page in (first, second) if page is not None]
     if not pages:
@@ -62,16 +107,15 @@ def compare_pages(first, second, summary=False):
         return result
 
     result.update(left=encode_image(left), right=encode_image(right))
-    if not changed:
-        result['diff'] = result['right']
+    if not changed or left is None or right is None:
+        result['diff'] = result['right'] or result['left']
         return result
 
-    # Expand only the highlight, not the measured change. Keep the underlying
-    # text legible by tinting the page and emphasizing removed ink in red.
-    marked = canvas(right if right is not None else left, size).copy()
-    halo = mask.filter(ImageFilter.MaxFilter(7))
-    marked.paste('#ff3850', mask=halo.point(lambda x: x * .28))
-    if left is not None and right is not None:
-        marked.paste('#c20026', mask=mask.point(lambda x: x * .76))
-    result['diff'] = encode_image(marked)
+    # The optional pixel view uses precisely the thresholded mask counted
+    # above. Padding and outlines are for presentation only.
+    base = canvas(right, size)
+    result['diff'] = encode_image(outline_changes(base, mask))
+    marked = base.copy()
+    marked.paste('#c20026', mask=mask.point(lambda value: value * .76))
+    result['pixels'] = encode_image(marked)
     return result

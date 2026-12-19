@@ -50,6 +50,31 @@ class _Group:
     alpha: int = 255
 
 
+_OCR_TAGS = {b"23PDFLine": {"ocr": True}, b"23PDFCell": {"ocr": True, "ocrCell": True}}
+
+
+def _ocr_attributes(obj):
+    """Read only our own short, non-executable marked-content labels."""
+    for i in range(min(raw.FPDFPageObj_CountMarks(obj), 16)):
+        mark = raw.FPDFPageObj_GetMark(obj, i)
+        length = ctypes.c_ulong()
+        name = (ctypes.c_ushort * 16)()
+        if mark and raw.FPDFPageObjMark_GetName(mark, name, ctypes.sizeof(name), length):
+            if 2 <= length.value <= ctypes.sizeof(name):
+                label = bytes(name)[:length.value].decode("utf-16-le", "replace").rstrip("\x00")
+                attributes = _OCR_TAGS.get(label.encode("utf-8"))
+                if attributes:
+                    return attributes
+    return {}
+
+
+def _mark_ocr(obj, source):
+    if source and source.get("ocr"):
+        label = b"23PDFCell" if source.get("ocrCell") else b"23PDFLine"
+        if not raw.FPDFPageObj_AddMark(obj, label):
+            raise ValueError("The editable OCR result could not be verified.")
+
+
 def _text_group(index, obj, matrix, left, top, right):
     if matrix.a <= 0 or matrix.d <= 0:
         return
@@ -84,7 +109,7 @@ def _text_group(index, obj, matrix, left, top, right):
         "font": family, "originalFont": name, "size": size, "bold": bold,
         "useOriginal": True, "originalFamily": font.get_family_name()[:128],
         "italic": italic, "color": f"#{r:02x}{g:02x}{b:02x}",
-        "baseline": baseline, "lineHeight": height,
+        "baseline": baseline, "lineHeight": height, **_ocr_attributes(obj),
     }, [obj], alpha)
 
 
@@ -92,6 +117,9 @@ def _merge(previous, current):
     """Join adjacent runs from the same line without merging table columns."""
     a, b = previous.data, current.data
     if a["type"] != "text" or b["type"] != "text" or previous.alpha != current.alpha:
+        return False
+    # OCR runs already carry line or cell boundaries from image analysis.
+    if a.get("ocr") or b.get("ocr"):
         return False
     if previous.index + len(previous.parts) != current.index:
         return False
@@ -347,6 +375,7 @@ def _reuse_text(pdf, page, group, text, edit, x, y):
             if not handle:
                 raise ValueError("Could not reuse the PDF font.")
             run = pdfium.PdfObject(handle, pdf=pdf)
+            _mark_ocr(run, group.data)
             raw.FPDFTextObj_SetTextRenderMode(run, raw.FPDFTextObj_GetTextRenderMode(obj))
         if len(lines) > 1 and not _set_text(run, line):
             raise ValueError("Could not encode this line in the PDF font.")
@@ -358,7 +387,8 @@ def _reuse_text(pdf, page, group, text, edit, x, y):
     return True
 
 
-def _write_text(pdf, page, edit, fonts, x, y, index, alpha, exact_path=None, stretch=1, prepared_font=None):
+def _write_text(pdf, page, edit, fonts, x, y, index, alpha, exact_path=None, stretch=1, prepared_font=None,
+                ocr_source=None):
     text = _clean_text(edit)
     if not text.strip():
         return
@@ -372,6 +402,7 @@ def _write_text(pdf, page, edit, fonts, x, y, index, alpha, exact_path=None, str
             if not handle:
                 raise ValueError("Could not create text object.")
             obj = pdfium.PdfObject(handle, pdf=pdf)
+            _mark_ocr(obj, ocr_source)
             if not _set_text(obj, line):
                 raise ValueError("Could not encode the new text.")
             obj.set_matrix(pdfium.PdfMatrix(a=stretch, e=x, f=y))
@@ -436,12 +467,12 @@ def _apply_one(pdf, page, edit, images, fonts, group):
                         obj.set_matrix(obj.get_matrix().translate(dx, dy))
                     if edit["color"] != old["color"]:
                         _set_color(obj, edit["color"], alpha)
-                return
+                return "pdf"
             if same_face:
                 text = _clean_text(edit)
                 if text.strip():
                     if _reuse_text(pdf, page, group, text, edit, x, y):
-                        return
+                        return "pdf"
                     exact_path = find_exact_font(old["originalFont"], old["bold"], old["italic"])
                     if not exact_path:
                         raise ValueError(f'{old["originalFont"]} cannot encode this text. '
@@ -455,7 +486,9 @@ def _apply_one(pdf, page, edit, images, fonts, group):
     if edit.get("deleted"):
         return
     if edit["type"] == "text":
-        _write_text(pdf, page, edit, fonts, x, y, index, alpha, exact_path, stretch)
+        _write_text(pdf, page, edit, fonts, x, y, index, alpha, exact_path, stretch,
+                    ocr_source=group.data if group else None)
+        return "local" if exact_path else "selected"
     elif edit["type"] == "image":
         if edit.get("assetId") not in images:
             raise ValueError("Image is no longer available.")
@@ -466,7 +499,13 @@ def _apply_one(pdf, page, edit, images, fonts, group):
         raise ValueError("Unknown object type.")
 
 
-def apply_edits(pdf, page, edits, images, fonts):
+class TextPreviewError(ValueError):
+    def __init__(self, object_id, reason):
+        super().__init__(str(reason))
+        self.object_id = object_id
+
+
+def apply_edits(pdf, page, edits, images, fonts, font_sources=None):
     """Apply a batch to an unsaved copy. Discard that copy on any exception."""
     if not edits:
         return
@@ -475,14 +514,25 @@ def apply_edits(pdf, page, edits, images, fonts):
     pending = {e["id"]: e for e in edits}
     if len(pending) != len(edits):
         raise ValueError("Duplicate object ID.")
+
+    def apply(edit, group):
+        try:
+            source = _apply_one(pdf, page, edit, images, fonts, group)
+        except ValueError as error:
+            if font_sources is not None and edit.get("type") == "text":
+                raise TextPreviewError(edit["id"], error) from error
+            raise
+        if font_sources is not None and source:
+            font_sources[edit["id"]] = source
+
     # Edit from the end so earlier indices remain valid for replacement.
     if any(not key.startswith("new-") for key in pending):
         for group in reversed(_groups(page)):
             edit = pending.pop(group.data["id"], None)
             if edit:
-                _apply_one(pdf, page, edit, images, fonts, group)
+                apply(edit, group)
     for key, edit in pending.items():
         if not key.startswith("new-"):
             raise ValueError("The selected PDF object was not found.")
-        _apply_one(pdf, page, edit, images, fonts, None)
+        apply(edit, None)
     page.gen_content()

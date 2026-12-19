@@ -10,6 +10,32 @@ const root = path.resolve(__dirname,'..')
 const python = path.join(root,'.venv','Scripts','python.exe')
 const run = (script,file) => execFileSync(python,['-B','-c',script,file],{windowsHide:true,encoding:'utf8'})
 
+test('failed thumbnail edits retain the last preview and avoid stale fallback images', async()=>{
+  const {renderThumbnail} = await import('../ui/pages.mjs')
+  const img = {src:'last good',hasAttribute(name){return !!this[name]}}
+  const requests = []
+  let current = true
+  const api = {async render(request) {
+    requests.push(request)
+    if (request.edits.length) throw new Error('Unencodable text')
+    return 'original'
+  }}
+  const render = ()=>renderThumbnail(api,img,3,[{id:'t1'}],1.6,()=>current)
+  await render()
+  assert.equal(img.src,'last good')
+  assert.equal(requests.length,1)
+  img.src = ''
+  await render()
+  assert.deepEqual(requests.at(-1),{page:3,scale:1.6,edits:[],thumbnail:true})
+  assert.equal(img.src,'original')
+  img.src = ''
+  const pending = render()
+  current = false
+  await pending
+  assert.equal(img.src,'')
+  assert.equal(requests.length,4)
+})
+
 test('organizer keeps page identities through grid moves, insertion and shared undo', {timeout:90000}, async t=>{
   const tmp = path.join(root,'tmp')
   await fs.mkdir(tmp,{recursive:true})
@@ -41,10 +67,10 @@ pdf.save()
       await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().forEach(win=>win.destroy()))
     } finally { await app.close().catch(()=>{}) }
   })
-  await app.evaluate(({dialog,BrowserWindow},filePath)=>{
-    dialog.showSaveDialog = async()=>({canceled:false,filePath})
+  await app.evaluate(({dialog,BrowserWindow},destinations)=>{
+    dialog.showSaveDialog = async()=>({canceled:false,filePath:destinations.shift()})
     BrowserWindow.getAllWindows()[0].setSize(960,650)
-  },output)
+  },[path.join(folder,'checkpoint.pdf'),output])
   const card = index=>page.locator('.orgPage[data-index="'+index+'"]')
   const ready = count=>page.waitForFunction(n=>!document.body.classList.contains('busy') &&
     !document.querySelector('#organizer').hasAttribute('aria-busy') && +document.querySelector('#page').max === n,count)
@@ -52,7 +78,58 @@ pdf.save()
     await page.click('#organizer [data-command="'+name+'"]:visible')
     await ready(count)
   }
+  const focused = ()=>page.evaluate(()=>document.activeElement.id)
+  const checkMenu = async selector=>{
+    for (const key of ['Delete','Control+d']) {
+      await page.keyboard.press(key)
+      assert.equal(await page.isVisible(selector),true)
+      assert.equal(await page.evaluate(s=>document.querySelector(s).contains(document.activeElement),selector),true)
+    }
+    await page.keyboard.press('Escape')
+  }
+  const changed = async expected=>{
+    for (const option of [page.locator('#thumb-0'),card(0)]) {
+      assert.equal(await option.getAttribute('data-changed'),String(expected))
+      assert.equal(await option.getAttribute('aria-label'),expected ? 'Page 1 · Unsaved changes' : 'Page 1')
+      assert.equal(await option.locator('.pageChange').isVisible(),expected)
+    }
+  }
   await page.waitForSelector('#raster[src]')
+  await page.click('.object.text')
+  await page.click('#openMenuButton')
+  await checkMenu('#openMenu')
+  assert.equal(await focused(),'openMenuButton')
+  assert.equal(await page.locator('.object.text').count(),1)
+  assert.equal(await page.inputValue('#panelText'),'Page 1')
+  assert.equal(await page.isDisabled('#undo'),true)
+  await page.fill('#panelText','Edited')
+  await page.click('#apply')
+  await page.focus('#organizePages')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.orgPage img[src]')
+  await changed(true)
+  await page.click('#orgInsert')
+  await checkMenu('#orgInsertMenu')
+  assert.equal(await focused(),'orgInsert')
+  assert.equal(await page.innerText('#orgTotal'),'61 pages')
+  await page.keyboard.press('Escape')
+  assert.equal(await focused(),'organizePages')
+  await page.click('#openMenuButton')
+  await page.click('#organizeMenu')
+  await page.click('#orgBack')
+  assert.equal(await focused(),'openMenuButton')
+  await page.click('#organizePages')
+  await page.keyboard.press('Control+Shift+s')
+  await page.waitForFunction(()=>document.title.startsWith('checkpoint.pdf'))
+  await changed(false)
+  await action('undo')
+  await changed(true)
+  await action('redo')
+  await changed(false)
+  await action('undo')
+  await page.click('#orgBack')
+  await page.click('.object.text')
+  assert.equal(await page.inputValue('#panelText'),'Page 1')
   await page.click('#organizePages')
   await page.waitForSelector('.orgPage img[src]')
   assert.equal(await page.evaluate(()=>document.querySelector('#organizer').scrollWidth <= innerWidth),true)

@@ -480,11 +480,12 @@ function documentController(app, win, dialog, { startupFile, openWindow } = {}) 
       const doc = document()
       return doc.engine.request('inspect', { page: pageIndex(page, doc.count) })
     },
-    render({ page, scale, thumbnail, edits }) {
+    render({ page, scale, thumbnail, edits, withFontInfo }) {
       const doc = document()
       if (!Number.isFinite(scale) || scale <= 0 || scale > 12) throw new Error('Invalid zoom level.')
       return withEdits(doc, 'render', {
-        page: pageIndex(page, doc.count), scale, thumbnail: thumbnail === true
+        page: pageIndex(page, doc.count), scale, thumbnail: thumbnail === true,
+        ...(withFontInfo === true && !thumbnail && {withFontInfo:true})
       }, editsFor(edits, doc.count))
     },
     image: exclusive(async () => {

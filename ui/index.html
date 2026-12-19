@@ -16,9 +16,12 @@
 <body>
   <header>
     <img src="../assets/icon.png" width="28" height="28" alt="">
-    <strong>23<span>-</span>PDF</strong><small>0.5.0</small>
+    <strong>23<span>-</span>PDF</strong><small>0.6.0</small>
     <div id="filename"></div>
-    <label id="languagePicker" title="App language"><i data-icon="Languages"></i><select id="appLanguage" aria-label="App language"></select></label>
+    <div class="titleActions">
+      <button id="toggleTheme" title="Switch to light theme"><i data-icon="Sun"></i><i data-icon="Moon"></i></button>
+      <label id="languagePicker" title="App language"><i data-icon="Languages"></i><select id="appLanguage" aria-label="App language"></select></label>
+    </div>
   </header>
   <main id="home">
     <div class="welcome">
@@ -83,7 +86,7 @@
         <div id="pageSelection" role="status" hidden></div>
       </aside>
       <section class="center">
-        <div id="viewport" tabindex="0" aria-label="PDF page">
+        <div id="viewport" tabindex="0" aria-label="PDF page" aria-describedby="keyboardHint">
           <div class="mat">
             <div id="paper">
               <img id="raster" alt="PDF page" draggable="false">
@@ -99,7 +102,8 @@
           <button id="nextMatch" title="Next result"><i data-icon="ChevronDown"></i></button>
           <button id="closeFind" title="Close search"><i data-icon="X"></i></button>
         </div>
-        <div id="notice" role="alert" hidden><span></span><button id="hideNotice" title="Dismiss"><i data-icon="X"></i></button></div>
+        <span id="objectAnnouncement" class="visuallyHidden" role="status"></span>
+        <div id="notice" role="alert" hidden><span></span><button id="chooseFont" class="secondary" hidden>Choose font</button><button id="hideNotice" title="Dismiss"><i data-icon="X"></i></button></div>
       </section>
       <aside id="props">
         <h2><i data-icon="SlidersHorizontal"></i>Properties</h2>
@@ -126,6 +130,7 @@
             <h3>Shortcuts</h3>
             <dl>
               <dt>Select</dt><dd><kbd>V</kbd></dd>
+              <dt>Select object</dt><dd><kbd>Alt</kbd> <kbd>↑/↓</kbd></dd>
               <dt>Add text</dt><dd><kbd>T</kbd></dd>
               <dt>Pan</dt><dd><kbd>H</kbd></dd>
               <dt>Duplicate</dt><dd><kbd>Ctrl</kbd> <kbd>D</kbd></dd>
@@ -145,12 +150,15 @@
                 <button id="cancelDraft" class="secondary" title="Cancel text changes (Esc)"><i data-icon="X"></i></button>
               </div>
               <p id="editingHint">Ctrl+Enter to apply · Esc to cancel</p>
+              <div id="fontFeedback" role="status"><span id="fontStatus"></span></div>
             </div>
             <div class="block">
               <h3>Formatting</h3>
               <label for="font">Font family</label>
-              <select id="font"><option id="originalFace" value="@original" hidden>Original PDF font</option><option>Arial</option><option>BIZ UDGothic</option><option>Calibri</option><option>Courier New</option><option>Georgia</option><option>Segoe UI</option><option>Times New Roman</option></select>
+              <select id="font" aria-describedby="fontNote fontStatus fontIssue"><option id="originalFace" value="@original" hidden>Original PDF font</option><option>Arial</option><option>BIZ UDGothic</option><option>Calibri</option><option>Courier New</option><option>Georgia</option><option>Segoe UI</option><option>Times New Roman</option></select>
               <div id="fontNote"></div>
+              <span id="fontIssue" hidden></span>
+              <button id="undoText" class="secondary" hidden><i data-icon="Undo2"></i>Undo</button>
               <div class="fields">
                 <label>Size <input id="size" type="number" min="1" max="512" step="0.5"></label>
                 <label>Line height <input id="lineHeight" type="number" min="1" max="1024" step="0.5"></label>
@@ -186,7 +194,7 @@
       </aside>
     </div>
     <footer>
-      <div class="group status"><span id="dot"></span><span id="status" role="status"></span></div>
+      <div class="group status"><span id="dot"></span><span id="status" role="status"></span><span id="keyboardHint"></span></div>
       <div class="group pager">
         <button id="previous" title="Previous page (Page Up)"><i data-icon="ChevronLeft"></i></button>
         <input aria-label="Page number" id="page" type="number" min="1"><span id="pagesTotal"></span>
@@ -270,19 +278,20 @@
     <div class="cropBody">
       <div id="cropStage">
         <div id="cropSurface"><img id="cropImage" alt="Crop preview" draggable="false">
+          <div class="cropMask" aria-hidden="true"><div id="cropShade"></div></div>
           <div id="cropBox"><b data-corner="tl"></b><b data-corner="tr"></b><b data-corner="bl"></b><b data-corner="br"></b></div>
         </div>
       </div>
       <div class="cropSettings">
         <p>Drag on the preview or set the percentage to trim from each side.</p>
         <div class="fields">
-          <label>Top (%)<input id="cropTop" type="number" step="0.1" min="0" max="98"></label>
-          <label>Bottom (%)<input id="cropBottom" type="number" step="0.1" min="0" max="98"></label>
-          <label>Left (%)<input id="cropLeft" type="number" step="0.1" min="0" max="98"></label>
-          <label>Right (%)<input id="cropRight" type="number" step="0.1" min="0" max="98"></label>
+          <label>Top (%)<input id="cropTop" type="number" step="0.1" min="0" max="98" required aria-describedby="cropInfo"></label>
+          <label>Bottom (%)<input id="cropBottom" type="number" step="0.1" min="0" max="98" required aria-describedby="cropInfo"></label>
+          <label>Left (%)<input id="cropLeft" type="number" step="0.1" min="0" max="98" required aria-describedby="cropInfo"></label>
+          <label>Right (%)<input id="cropRight" type="number" step="0.1" min="0" max="98" required aria-describedby="cropInfo"></label>
         </div>
         <button class="secondary" id="resetCrop">Reset margins</button>
-        <p id="cropInfo"></p>
+        <p id="cropInfo" role="status" aria-atomic="true"></p>
         <small>Content outside the crop stays in the file. Cropping does not redact information.</small>
       </div>
     </div>
@@ -301,7 +310,13 @@
       <span class="sep"></span>
       <button id="prevDiff" title="Previous difference"><i data-icon="ArrowUp"></i></button>
       <button id="nextDiff" title="Next difference"><i data-icon="ArrowDown"></i>Next change</button>
-      <label class="switch"><input type="checkbox" id="showDiff" checked>Highlight changes</label>
+      <div class="compareHighlight">
+        <label class="switch"><input type="checkbox" id="showDiff" checked>Highlight changes</label>
+        <select id="diffStyle" aria-label="Highlight style">
+          <option value="outline">Outlines</option>
+          <option value="pixels">Pixels</option>
+        </select>
+      </div>
       <button id="compareZoom" aria-pressed="false" title="Toggle enlarged view"><i data-icon="ZoomIn"></i>Zoom</button>
     </div>
     <div class="compareNames"><strong id="compareLeftName"></strong><strong id="compareRightName"></strong></div>

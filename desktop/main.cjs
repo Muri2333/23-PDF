@@ -1,8 +1,9 @@
 'use strict'
 
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-const { app, BrowserWindow, dialog, Menu, session } = require('electron')
+const { app, BrowserWindow, dialog, Menu, nativeTheme, session } = require('electron')
 const { documentController } = require('./document.cjs')
 const { localizeDialogs } = require('./languages.cjs')
 
@@ -17,22 +18,44 @@ const messages = {
 }
 
 const windows = new Set()
+const themes = {
+  dark: {backgroundColor:'#101319',titleBarOverlay:{color:'#15191f',symbolColor:'#c6d0d6',height:46}},
+  light: {backgroundColor:'#e8eef3',titleBarOverlay:{color:'#f5f8fa',symbolColor:'#263b47',height:46}}
+}
+const themeFile = () => path.join(app.getPath('userData'), 'theme.txt')
+
+function setTheme(mode) {
+  if (mode !== 'light' && mode !== 'dark') throw new Error('Could not complete the operation.')
+  // Save before switching so a failed write leaves every window in sync.
+  fs.writeFileSync(themeFile(), mode, 'utf8')
+  nativeTheme.themeSource = mode
+  const {backgroundColor,titleBarOverlay} = themes[mode]
+  for (const win of windows) {
+    if (win.isDestroyed()) continue
+    win.setBackgroundColor(backgroundColor)
+    win.setTitleBarOverlay(titleBarOverlay)
+    win.webContents.send('pdf:theme', mode)
+  }
+}
 
 async function createWindow({ startupFile, copy } = {}) {
   const win = new BrowserWindow({
     width: 1440, height: 940, minWidth: 960, minHeight: 650,
-    show: false, backgroundColor: '#101319', title: '23-PDF',
+    show: false, title: '23-PDF',
     icon: path.join(__dirname, '../assets/icon.ico'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#15191f', symbolColor: '#c6d0d6', height: 46 },
+    ...themes[nativeTheme.themeSource],
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
+      additionalArguments: ['--pdf-theme=' + nativeTheme.themeSource],
       sandbox: true, contextIsolation: true, nodeIntegration: false,
       webSecurity: true, webviewTag: false, spellcheck: false
     }
   })
   windows.add(win)
   const contents = win.webContents
+  // A reload can reuse the original renderer arguments after a theme change.
+  contents.on('dom-ready', () => contents.send('pdf:theme', nativeTheme.themeSource))
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-navigate', event => event.preventDefault())
   contents.on('will-attach-webview', event => event.preventDefault())
@@ -42,6 +65,7 @@ async function createWindow({ startupFile, copy } = {}) {
   const localized = localizeDialogs(dialog)
   const controller = documentController(app, win, localized.dialog, { startupFile, openWindow: createWindow })
   controller.actions.language = localized.language
+  controller.actions.setTheme = setTheme
   // Scope both request handlers and dirty state to this window. A renderer
   // cannot supply a window ID to read or modify a sibling document.
   for (const [name, action] of Object.entries(controller.actions)) {
@@ -85,6 +109,12 @@ async function createWindow({ startupFile, copy } = {}) {
 
 function start() {
   app.setAppUserModelId('com.23apps.pdf')
+  // Set the browser and title bar palette before the first window paints.
+  let theme = 'dark'
+  try {
+    if (fs.readFileSync(themeFile(),'utf8').trim() === 'light') theme = 'light'
+  } catch { /* First launch or an unavailable preference. */ }
+  nativeTheme.themeSource = theme
   Menu.setApplicationMenu(null)
   session.defaultSession.setPermissionCheckHandler(() => false)
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))

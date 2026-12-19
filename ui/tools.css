@@ -12,16 +12,16 @@
 .toolRow,.toolRow>span {display:flex;align-items:center;gap:4px}
 .toolRow {padding:2px 5px 2px 10px}
 .toolRow>span {gap:11px;margin-right:auto}
-#pageMenu .toolRow button {font-variant-numeric:tabular-nums;padding:0 7px;justify-content:center;font-size:12px;height:26px;background:#29323e;width:auto;color:#d3dee8;border:1px solid #38414e}
-#pageMenu .toolRow button:hover {background:var(--soft);color:var(--mint);border-color:#427867}
+#pageMenu .toolRow button {font-variant-numeric:tabular-nums;padding:0 7px;justify-content:center;font-size:12px;height:26px;background:light-dark(#f1f5f8,#29323e);width:auto;color:light-dark(#1a2832,#d3dee8);border:1px solid light-dark(#8a9da9,#38414e)}
+#pageMenu .toolRow button:hover {background:var(--soft);color:var(--mint);border-color:light-dark(#287d69,#427867)}
 
 #toast,#working {z-index:30;max-width:80%;overflow-wrap:anywhere}
-#working {display:flex;align-items:center;gap:10px;position:fixed;bottom:54px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--surface);border-radius:8px;box-shadow:0 5px 22px #0007;border:1px solid #475466}
+#working {display:flex;align-items:center;gap:10px;position:fixed;bottom:54px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--surface);border-radius:8px;box-shadow:0 5px 22px light-dark(#14263829,#0007);border:1px solid light-dark(#a0b0bd,#475466)}
 #working svg {color:var(--mint);animation:spin 1s linear infinite}
 @keyframes spin {100% {transform:rotate(360deg)}}
-#toast.error,#splitPreview.error,#compareStatus.error {color:#ffb5a6}
+#toast.error,#splitPreview.error,#compareStatus.error {color:var(--error)}
 
-.toolDialog {width:420px;max-height:calc(100vh - 68px);margin:auto;top:36px;padding:22px;box-shadow:0 18px 70px #0009}
+.toolDialog {width:420px;max-height:calc(100vh - 68px);margin:auto;top:36px;padding:22px;box-shadow:0 18px 70px light-dark(#15273840,#0009)}
 .toolDialog h2 svg,#compareTitle svg {color:var(--mint);width:20px;height:20px}
 .toolDialog>label,.cropSettings label {display:block;font-weight:500}
 .toolDialog>label {margin-top:15px}
@@ -33,18 +33,27 @@
 #cropDialog {width:min(790px,95vw)}
 .cropBody {display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:20px;margin-top:16px}
 .cropSettings p:first-child {margin-top:0}
-.cropSettings small {display:block;line-height:1.6;color:#c6b799}
+.cropSettings small {display:block;line-height:1.6;color:light-dark(#765122,#c6b799)}
 #cropInfo {font-size:12px;color:var(--mint)}
+#cropInfo.error {color:var(--error)}
+.cropSettings input[aria-invalid=true] {border-color:var(--error)}
 #resetCrop {margin-top:13px;height:30px;font-size:12px}
-#cropStage {display:grid;place-items:center;height:clamp(370px,100vh - 262px,540px);background:#0d1116;border-radius:7px;padding:14px;overflow:hidden}
-#cropSurface {position:relative;cursor:crosshair;overflow:hidden;touch-action:none}
+#cropStage {display:grid;place-items:center;height:clamp(370px,100vh - 262px,540px);background:light-dark(#dfe7ee,#0d1116);border-radius:7px;padding:24px;overflow:hidden}
+#cropSurface {position:relative;cursor:crosshair;touch-action:none}
 #cropImage {display:block;width:100%;height:100%}
-#cropBox {position:absolute;border:2px solid #14ba8d;box-shadow:0 0 0 100vmax #090d12ad;cursor:move}
-#cropBox b {position:absolute;width:11px;height:11px;border:1px solid #168768;background:#dcfff4;border-radius:3px}
-#cropBox [data-corner=tl] {top:-4px;left:-4px;cursor:nwse-resize}
-#cropBox [data-corner=tr] {top:-4px;right:-4px;cursor:nesw-resize}
-#cropBox [data-corner=bl] {bottom:-4px;left:-4px;cursor:nesw-resize}
-#cropBox [data-corner=br] {bottom:-4px;right:-4px;cursor:nwse-resize}
+/* Clip the dimming overlay to the page, leaving room for external handles. */
+.cropMask {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#cropShade {position:absolute;box-shadow:0 0 0 100vmax #090d12ad}
+#cropBox {position:absolute;outline:2px solid #14ba8d;outline-offset:-1px;cursor:move}
+#cropBox.stale {outline:2px dashed #ffb5a6}
+/* Center each target on its corner until the opposite target approaches.
+   Slide it outward on the affected axis, preserving space to move the box. */
+#cropBox b {position:absolute;display:grid;place-items:center;width:24px;height:24px;--edge:clamp(-24px,50% - 28px,-12px)}
+#cropBox b::before {content:"";width:11px;height:11px;border:1px solid #168768;background:#dcfff4;border-radius:3px}
+#cropBox [data-corner=tl] {top:var(--edge);left:var(--edge);cursor:nwse-resize}
+#cropBox [data-corner=tr] {top:var(--edge);right:var(--edge);cursor:nesw-resize}
+#cropBox [data-corner=bl] {bottom:var(--edge);left:var(--edge);cursor:nesw-resize}
+#cropBox [data-corner=br] {bottom:var(--edge);right:var(--edge);cursor:nwse-resize}
 
 #compareDialog {top:44px;margin:auto;padding:0;width:calc(100vw - 52px);max-width:none;height:calc(100vh - 88px);max-height:none;overflow:hidden}
 #compareDialog[open] {display:flex;flex-direction:column}
@@ -52,14 +61,16 @@
 .compareHead,.compareTools,.compareNames {border-bottom:1px solid var(--line)}
 .compareHead {padding:12px 15px 12px 21px}
 #compareSummary {color:var(--mint);font-size:12px;margin-left:auto}
-.compareTools {gap:5px;background:var(--card)}
+.compareTools {gap:5px;background:var(--card);flex-wrap:wrap}
 .compareTools button {height:29px;font-size:12px}
-.compareTools .switch {margin:0 15px 0 auto}
+.compareHighlight {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-left:auto}
+.compareTools .switch {margin:0}
+#diffStyle {width:auto;height:29px;font-size:12px}
 #compareNumber {width:65px;text-align:center;height:29px}
 #compareTotal,.compareFoot {color:var(--muted);font-size:12px}
 .compareNames,#comparePanes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .compareNames strong {display:block;padding:9px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:12px;font-weight:500}
-#comparePanes {background:#10141a;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+#comparePanes {background:light-dark(#dfe7ee,#10141a);flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 #comparePanes div {overflow:auto;padding:16px;position:relative;text-align:center}
 #comparePanes div+div,.compareNames strong+strong {border-left:1px solid var(--line)}
 #comparePanes span {position:absolute;inset:0;display:grid;place-content:center;color:var(--dim)}
@@ -67,4 +78,4 @@
 #comparePanes.enlarged img {width:165%;height:auto}
 .compareFoot {justify-content:space-between;border-top:1px solid var(--line)}
 #compareStatus {font-weight:500;color:var(--mint)}
-#compareStatus.changed {color:#ffb4a4}
+#compareStatus.changed {color:var(--error)}

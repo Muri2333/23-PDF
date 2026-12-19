@@ -11,17 +11,22 @@
   font-display:swap;
 }
 :root {font-family:Inter,"Segoe UI","BIZ UDGothic",sans-serif}
-#languagePicker {
+.titleActions {
   position:absolute;
   right:156px;
   display:flex;
   align-items:center;
-  gap:6px;
+  gap:10px;
   -webkit-app-region:no-drag;
 }
+#toggleTheme {color:var(--mint)}
+#toggleTheme svg:last-child {display:none}
+[data-theme=light] #toggleTheme svg:first-child {display:none}
+[data-theme=light] #toggleTheme svg:last-child {display:block}
+#languagePicker {display:flex;align-items:center;gap:6px}
 #languagePicker svg {color:var(--mint);width:16px;height:16px}
 #appLanguage {width:113px;height:28px;color:var(--text);background:var(--card);padding:0 5px}
-#filename {max-width:min(55%,calc(100% - 620px))}
+#filename {max-width:min(55%,calc(100% - 708px))}
 .autoLanguage {display:flex;gap:9px;align-items:center}
 .autoLanguage svg {color:var(--mint)}
 .welcome .row,dialog .row {flex-wrap:wrap}

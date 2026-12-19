@@ -4,6 +4,50 @@ import { t } from './i18n.mjs'
 const padding = 14
 const clamp = (n,min,max) => Math.max(min,Math.min(n,max))
 
+// Use the same saved snapshot in both views, even for derived pages whose
+// new source already includes the edit. Reordering is a document-level change.
+export function updatePageLabel(el,model,id,index) {
+  const changed = model.dirty(id) || (model.order !== model.savedOrder && !model.savedOrder.includes(id))
+  const label = t('Page {n}',{n:index+1}) + (changed ? ' · ' + t('Unsaved changes') : '')
+  el.dataset.changed = changed
+  el.setAttribute('aria-label',label)
+  return label
+}
+
+// A failed text edit can leave the new page unrenderable. Keep the last
+// successful preview or show the source when the row was just created.
+export async function renderThumbnail(api,img,page,edits,scale,current) {
+  const request = {page,scale,edits,thumbnail:true}
+  let src
+  try {
+    src = await api.render(request)
+  } catch (error) {
+    if (!current() || img.hasAttribute('src')) return
+    if (!edits.length) throw error
+    src = await api.render({...request,edits:[]})
+  }
+  if (current()) {
+    img.alt = ''
+    img.src = src
+  }
+}
+
+const menuItems = menu => [...menu.querySelectorAll('button:enabled:not([hidden])')]
+
+// A popup owns keyboard input until it is dismissed. Preserve native button
+// activation but never forward other keys to the document underneath.
+export function handleMenuKey(e,menu,restore) {
+  const key = e.key.toLowerCase()
+  if (key === 'enter' || key === ' ') return
+  e.preventDefault()
+  if (key === 'escape' || key === 'tab') return restore()
+  if (!['arrowdown','arrowup','home','end'].includes(key)) return
+  const buttons = menuItems(menu)
+  const i = buttons.indexOf(document.activeElement)
+  const n = key === 'home' ? 0 : key === 'end' ? -1 : i + (key === 'arrowdown' ? 1 : -1)
+  buttons[(n+buttons.length)%buttons.length]?.focus()
+}
+
 export function pagePanel({ui, api, getModel, current, run, navigate, finishDraft, showOrder, load, toast, blocked, command}) {
   const list = ui.thumbnails, rows = ui.thumbList
   let row = 180
@@ -85,14 +129,12 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
         el.setAttribute('role','option')
         el.setAttribute('aria-posinset',i+1)
         el.setAttribute('aria-haspopup','menu')
-        el.innerHTML = '<span class="frame"><img alt="" draggable="false"></span><span>' + (i+1) + '</span>'
+        el.innerHTML = '<span class="frame"><img alt="" draggable="false"><span class="pageChange" aria-hidden="true"></span></span><span>' + (i+1) + '</span>'
         rows.insertBefore(el,rows.children[i-first] || null)
       }
       el.style.top = i * row + 'px'
-      const label = t('Page {n}',{n:i+1})
-      el.setAttribute('aria-label',label)
-      el.title = model.reading || model.info.readOnly ? label : t('Drag to move · Ctrl or Shift to select · Right-click for actions')
-      el.dataset.changed = model.dirty(id)
+      const label = updatePageLabel(el,model,id,i)
+      el.title = model.reading || model.info.readOnly ? label : label + ' · ' + t('Drag to move · Ctrl or Shift to select · Right-click for actions')
       el.dataset.movable = !model.reading && !model.info.readOnly && count > 1
       el.setAttribute('aria-setsize',count)
       el.setAttribute('aria-current',String(i === active))
@@ -103,13 +145,14 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
       if (key === el.renderKey) continue
       el.renderKey = key
       const img = el.querySelector('img')
-      img.removeAttribute('src')
+      // Recycled rows must never show another page's retained preview.
+      if (el.previewPage !== id) img.removeAttribute('src')
+      el.previewPage = id
       clearTimeout(el.timer)
       el.timer = setTimeout(async () => {
         if (!el.isConnected) return
         try {
-          const src = await api.render({page:id,scale:1.6,edits,thumbnail:true})
-          if (el.isConnected && key === el.renderKey) img.src = src
+          await renderThumbnail(api,img,id,edits,1.6,()=>el.isConnected && key === el.renderKey)
         } catch { if (key === el.renderKey) el.renderKey = undefined }
       },100)
     }
@@ -166,7 +209,6 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     if (restore) opener.focus({preventScroll:true})
     menu = opener = null
   }
-  const enabled = () => [...menu.querySelectorAll('button:not(:disabled):not([hidden])')]
   function popup(el,button,x,y) {
     dismiss()
     menu = el
@@ -175,7 +217,7 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     if (menu === ui.openMenu) opener.setAttribute('aria-expanded','true')
     menu.style.left = clamp(x,6,innerWidth-menu.offsetWidth-6) + 'px'
     menu.style.top = clamp(y,48,innerHeight-menu.offsetHeight-6) + 'px'
-    enabled()[0]?.focus({preventScroll:true})
+    menuItems(menu)[0]?.focus({preventScroll:true})
   }
   function openMenu() {
     if (menu === ui.openMenu) return dismiss(true)
@@ -308,17 +350,8 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     const use = action => { e.preventDefault(); action(); return true }
     if (drag?.active) return use(()=>{ if (key === 'escape') endDrag() })
     if (menu) {
-      if (key === 'escape' || key === 'tab') return use(()=>dismiss(true))
-      if (key === 'arrowdown' || key === 'arrowup' || key === 'home' || key === 'end') {
-        return use(()=>{
-          const buttons = enabled()
-          const i = buttons.indexOf(document.activeElement)
-          const n = key === 'home' ? 0 : key === 'end' ? -1 : i + (key === 'arrowdown' ? 1 : -1)
-          buttons[(n+buttons.length)%buttons.length].focus()
-        })
-      }
-      if (key === 'enter' || key === ' ') return true
-      dismiss()
+      handleMenuKey(e,menu,()=>dismiss(true))
+      return true
     }
     if (!getModel()) return false
     if (e.target === ui.openMenuButton && key === 'arrowdown') return use(openMenu)

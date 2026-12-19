@@ -1,4 +1,5 @@
 import { t } from './i18n.mjs'
+import { handleMenuKey, renderThumbnail, updatePageLabel } from './pages.mjs'
 
 const icon = name => '<svg aria-hidden="true"><use href="icons.svg#' + name + '"></use></svg>'
 const clamp = (n,min,max) => Math.max(min, Math.min(n,max))
@@ -6,6 +7,7 @@ const clamp = (n,min,max) => Math.max(min, Math.min(n,max))
 // The organizer is another view of the editor's page order. A selection remains
 // local until the user runs a command or returns to a page in the editor.
 export function createOrganizer({api,getModel,current,selection,command,reorder,openPage,blocked,fail}) {
+  const editor = document.getElementById('editor')
   const root = document.createElement('section')
   root.id = 'organizer'
   root.hidden = true
@@ -78,7 +80,7 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
   const list = ui.orgPages, grid = ui.orgGrid
   const buttons = [...root.querySelectorAll('button[data-command]')]
   const cards = new Map()
-  let selected, active, anchor, layout, menu, drag, frame
+  let selected, active, anchor, layout, menu, drag, frame, opener
   let rendering = 0, pending = false
   const isOpen = () => !root.hidden
   const locked = () => pending || blocked() || !isOpen()
@@ -146,8 +148,7 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
     job.waiting = false
     rendering++
     try {
-      const src = await api.render({page,edits,scale:1,thumbnail:true})
-      if (card.job === job && card.isConnected) card.querySelector('img').src = src
+      await renderThumbnail(api,card.querySelector('img'),page,edits,1,()=>card.job === job && card.isConnected)
     } catch {
       if (card.job === job) card.querySelector('img').alt = 'Preview unavailable'
     } finally {
@@ -169,7 +170,7 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
     card.setAttribute('role','option')
     card.setAttribute('aria-haspopup','menu')
     card.id = 'orgPage-' + id
-    card.innerHTML = '<div class="orgPreview"><img alt="" draggable="false"></div><span class="orgNumber"></span><b>' + icon('Check') + '</b>'
+    card.innerHTML = '<div class="orgPreview"><img alt="" draggable="false"></div><span class="orgNumber"></span><b>' + icon('Check') + '</b><span class="pageChange" aria-hidden="true"></span>'
     cards.set(id,card)
     return card
   }
@@ -197,7 +198,7 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
       card.dataset.index = i
       card.style.left = i % columns * width + 'px'
       card.style.top = Math.floor(i / columns) * height + 'px'
-      card.setAttribute('aria-label',t('Page {n}',{n:i+1}))
+      card.title = updatePageLabel(card,model,id,i)
       card.setAttribute('aria-posinset',i+1)
       card.setAttribute('aria-setsize',order.length)
       card.setAttribute('aria-selected',String(selected.has(id)))
@@ -208,7 +209,6 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
       const key = JSON.stringify(edits)
       if (card.job?.key !== key) {
         card.job = {page:id,edits,key,waiting:true}
-        card.querySelector('img').removeAttribute('src')
       }
     }
     pump()
@@ -260,7 +260,8 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
 
   function open() {
     if (!getModel()) return
-    document.getElementById('editor').inert = true
+    opener = editor.contains(document.activeElement) ? document.activeElement : document.getElementById('organizePages')
+    editor.inert = true
     root.hidden = false
     refresh()
     list.focus({preventScroll:true})
@@ -270,10 +271,12 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
     endDrag()
     dismiss()
     root.hidden = true
-    document.getElementById('editor').inert = false
+    editor.inert = false
     cards.clear()
     grid.replaceChildren()
     list.scrollTop = 0
+    opener.focus({preventScroll:true})
+    opener = null
   }
   async function act(name, gap) {
     if (locked() || disabled(name)) return
@@ -430,20 +433,11 @@ export function createOrganizer({api,getModel,current,selection,command,reorder,
     const key = e.key.toLowerCase()
     const use = fn => { e.preventDefault(); fn() }
     if (drag?.active) return use(()=>{ if (key === 'escape') endDrag() })
-    if (menu) {
-      if (key === 'escape' || key === 'tab') return use(()=>{
-        const focus = menu === ui.orgInsertMenu ? ui.orgInsert : list
-        dismiss()
-        focus.focus({preventScroll:true})
-      })
-      if (key === 'arrowup' || key === 'arrowdown') return use(()=>{
-        const options = [...menu.querySelectorAll('button:enabled')]
-        const offset = key === 'arrowup' ? -1 : 1
-        options[(options.indexOf(e.target)+offset+options.length)%options.length].focus()
-      })
-      if (key === 'enter' || key === ' ') return
+    if (menu) return handleMenuKey(e,menu,()=>{
+      const focus = menu === ui.orgInsertMenu ? ui.orgInsert : list
       dismiss()
-    }
+      focus.focus({preventScroll:true})
+    })
     if (key === 'escape') return use(()=>act('edit'))
     if (e.ctrlKey || e.metaKey) {
       if (key === 'a') return use(()=>selectAll(false))

@@ -16,8 +16,8 @@
 #orgInsert svg:last-child {width:14px;height:14px;margin-left:2px}
 .orgActions {height:52px;background:var(--rail);border-bottom:1px solid var(--line);padding:0 10px}
 #orgCount {font-weight:500;color:var(--mint);margin:0 7px;font-variant-numeric:tabular-nums}
-#organizer [data-command="remove"],#organizer [data-command="remove"] svg {color:#ffad9f}
-#organizer [data-command="remove"]:not(:disabled):hover {background:#482d2a}
+#organizer [data-command="remove"],#organizer [data-command="remove"] svg {color:var(--danger)}
+#organizer [data-command="remove"]:not(:disabled):hover {background:light-dark(#fce5e1,#482d2a)}
 #orgPages {flex:1;overflow:auto;overflow-anchor:none;outline:none;scrollbar-gutter:stable both-edges}
 #orgGrid {position:relative;margin:16px auto}
 .orgPage {
@@ -39,7 +39,7 @@
   touch-action:none;
 }
 .orgPreview {flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
-.orgPreview img {display:block;max-width:100%;max-height:100%;background:white;box-shadow:0 3px 12px #0008}
+.orgPreview img {display:block;max-width:100%;max-height:100%;background:white;box-shadow:0 3px 12px light-dark(#15273850,#0008)}
 .orgPreview img:not([src]) {width:83%;height:100%;background:var(--card);font-size:11px;text-align:center}
 .orgNumber {line-height:17px}
 .orgPage b {
@@ -50,27 +50,28 @@
   width:20px;
   height:20px;
   background:var(--mint);
-  color:#132e26;
+  color:var(--on-mint);
   display:none;
   align-items:center;
   justify-content:center;
-  box-shadow:0 1px 5px #0006;
+  box-shadow:0 1px 5px var(--shadow);
 }
 .orgPage b svg {width:13px;height:13px;stroke-width:3}
-.orgPage:hover {background:#20262f;border-color:#35404b}
-.orgPage.selected {color:var(--mint);background:#1a302c;border-color:#4f8977;font-weight:650}
+.orgPage .pageChange {top:9px;right:9px}
+.orgPage:hover {background:var(--card);border-color:light-dark(#9fb1bf,#35404b)}
+.orgPage.selected {color:var(--mint);background:light-dark(#d9f2e9,#1a302c);border-color:light-dark(#287d69,#4f8977);font-weight:650}
 .orgPage.selected b {display:flex}
 .orgPage.active {border-color:var(--mint)}
 #orgPages:focus-visible .orgPage.active {outline:2px solid var(--mint);outline-offset:-2px}
 #organizer.readOnly .orgPage {cursor:pointer}
 #organizer.dragging,#organizer.dragging * {cursor:grabbing}
 #organizer.dragging .orgPage.selected {opacity:.5}
-#orgLine,#orgDrag {position:fixed;pointer-events:none;background:var(--mint);box-shadow:0 3px 12px #0007}
+#orgLine,#orgDrag {position:fixed;pointer-events:none;background:var(--mint);box-shadow:0 3px 12px light-dark(#14263829,#0007)}
 #orgLine {width:3px;border-radius:4px}
 #orgLine::before,#orgLine::after {content:'';position:absolute;background:inherit;border-radius:50%;width:9px;height:9px;left:-3px;top:-3px}
 #orgLine::after {bottom:-3px;top:auto}
-#orgDrag {color:#132e26;font-size:12px;font-weight:600;padding:5px 10px;border-radius:5px}
-.orgBottom {height:40px;background:#15191f;border-top:1px solid var(--line);padding:0 14px 0 19px;font-size:12px;color:var(--muted)}
+#orgDrag {color:var(--on-mint);font-size:12px;font-weight:600;padding:5px 10px;border-radius:5px}
+.orgBottom {height:40px;background:var(--chrome);border-top:1px solid var(--line);padding:0 14px 0 19px;font-size:12px;color:var(--muted)}
 #orgHint {margin-right:auto;white-space:pre;overflow:hidden;text-overflow:ellipsis}
 .orgBottom label {margin-left:12px}
 .orgBottom button {height:28px;width:28px;padding:0}

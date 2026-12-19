@@ -236,7 +236,7 @@ class Source:
         return dict(assetId=asset_id, width=width, height=height)
 
     @contextmanager
-    def edited(self, edits, verify=False):
+    def edited(self, edits, verify=False, font_sources=None):
         if not edits:
             yield self.pdf
             return
@@ -254,7 +254,7 @@ class Source:
                     if reason:
                         raise ValueError(reason)
                     with closing(doc[page]) as current:
-                        objects.apply_edits(doc, current, changes, self.images, fonts)
+                        objects.apply_edits(doc, current, changes, self.images, fonts, font_sources)
                         if verify and not self._verify_reopened_layout:
                             expected = proof(current)
                     if verify and not self._verify_reopened_layout:
@@ -265,14 +265,14 @@ class Source:
             finally:
                 objects.close_fonts(fonts)
 
-    def render(self, page, scale, edits, thumbnail=False):
+    def render(self, page, scale, edits, thumbnail=False, font_sources=None):
         width, height = page_size(self.pdf, page)
         if not 0 < scale <= 12:
             raise ValueError('Invalid zoom level.')
         # Enforce raster limits independently of the window dimensions.
         pixels = 130_000 if thumbnail else 12_000_000
         scale = min(scale, math.sqrt(pixels / (width * height)), 12000 / max(width, height))
-        with self.edited(edits) as doc:
+        with self.edited(edits, font_sources=font_sources) as doc:
             with closing(doc[page]) as current:
                 with closing(current.render(scale=scale, rev_byteorder=True)) as bitmap:
                     return encode(bitmap)
@@ -374,9 +374,18 @@ class Document:
         changes = [dict(edit, page=index) for edit in edits if edit['page'] == page]
         return source, index, changes
 
-    def render(self, page, scale, edits, thumbnail=False):
+    def render(self, page, scale, edits, thumbnail=False, with_font_info=False):
         source, index, changes = self._page_input(page, edits)
-        return source.render(index, scale, changes, thumbnail)
+        if not with_font_info:
+            return source.render(index, scale, changes, thumbnail)
+        # Only the editor requests per-object feedback. Saving and ordinary
+        # renders still fail the whole batch on any unsupported replacement.
+        fonts = {}
+        try:
+            src = source.render(index, scale, changes, thumbnail, fonts)
+        except objects.TextPreviewError as error:
+            return dict(error=str(error)[:300], objectId=error.object_id)
+        return dict(src=src, fonts=fonts)
 
     def compare_open(self, path):
         path = Path(path)
@@ -617,7 +626,8 @@ def main():
             elif op == 'inspect':
                 result = document.inspect(request['page'])
             elif op == 'render':
-                result = document.render(request['page'], request['scale'], request['edits'], request.get('thumbnail', False))
+                result = document.render(request['page'], request['scale'], request['edits'],
+                                         request.get('thumbnail', False), request.get('withFontInfo') is True)
             elif op == 'image':
                 result = document.base.image(request['path'])
             elif op == 'save':

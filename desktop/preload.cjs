@@ -2,6 +2,14 @@
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron')
 
+let theme = process.argv.includes('--pdf-theme=light') ? 'light' : 'dark'
+let themeListener
+ipcRenderer.on('pdf:theme', (_event, value) => {
+  if (value !== 'light' && value !== 'dark') return
+  theme = value
+  themeListener?.(value)
+})
+
 async function invoke(operation, data) {
   const reply = await ipcRenderer.invoke('pdf:' + operation, data)
   if (!reply.ok) throw new Error(reply.error)
@@ -10,6 +18,11 @@ async function invoke(operation, data) {
 
 contextBridge.exposeInMainWorld('pdf', {
   language: code => invoke('language',code),
+  setTheme: mode => invoke('setTheme',mode),
+  onTheme: listener => {
+    themeListener = listener
+    listener(theme)
+  },
   startup: () => invoke('startup'),
   open: () => invoke('open'),
   append: () => invoke('append'),

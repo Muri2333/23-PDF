@@ -221,6 +221,15 @@ class WorkerTests(unittest.TestCase):
         original = source.read_bytes()
         title = self.title(0, "Above the lake")
         edit = dict(title, text="İzmir kıyısı")
+        failed = self.request("render", page=0, scale=1, edits=[edit], withFontInfo=True)
+        self.assertEqual(failed["objectId"], title["id"])
+        self.assertIn("Helvetica-Bold", failed["error"])
+        self.assertNotIn("src", failed)
+        for change, expected in [(dict(title, text="By the lake"), "pdf"),
+                                 (dict(edit, font="Arial", useOriginal=False), "selected")]:
+            result = self.request("render", page=0, scale=1, edits=[change], withFontInfo=True)
+            self.assertEqual(result["fonts"], {title["id"]: expected})
+            self.assertTrue(result["src"].startswith("data:image/png;base64,"))
         reason = self.request("save", path=source, edits=[edit], reject=True)
         self.assertIn("Helvetica-Bold", reason)
         self.assertEqual(source.read_bytes(), original)
@@ -242,6 +251,8 @@ class WorkerTests(unittest.TestCase):
         self.request("open", path=source)
         title = self.title(0, "Only ASCII")
         text = "Öğrenci, İstanbul ve Zürich"
+        result = self.request("render", page=0, scale=1, edits=[dict(title, text=text)], withFontInfo=True)
+        self.assertEqual(result["fonts"], {title["id"]: "local"})
         self.request("save", path=source, edits=[dict(title, text=text)])
         self.request("open", path=source)
         changed = self.title(0, text)

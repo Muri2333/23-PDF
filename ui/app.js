@@ -27,7 +27,10 @@ const editable = target => target.matches('input,textarea,select')
 const canvas = document.createElement('canvas').getContext('2d')
 let model, page, selected, draft, draftStart, mode, gesture, busy, scale, zoom, toastTimer, noticeText
 let hiddenLines = []
-let draftEditor = ui.inline
+// Edits are immutable snapshots. Undo/redo can restore the exact same object
+// while a new edit of the same PDF object must get its own verification.
+const fontReports = new WeakMap()
+let completePreview
 let navigation = 0, painting = 0, paintTimer, noticeRevision = 0, found = [], match = -1, searching = 0
 const meta = () => model?.pages.get(page)
 const items = () => model?.objects(page) || []
@@ -44,6 +47,18 @@ const tools = pageTools({...pageContext,selection:panel.orderedIds})
 setupResize(ui)
 const updateThumbs = panel.update
 
+const isLight = ()=>document.documentElement.dataset.theme === 'light'
+function themeLabel() {
+  const label = t(isLight() ? 'Switch to dark theme' : 'Switch to light theme')
+  ui.toggleTheme.title = label
+  ui.toggleTheme.setAttribute('aria-label',label)
+}
+api.onTheme(mode=>{
+  document.documentElement.dataset.theme = mode
+  themeLabel()
+})
+ui.toggleTheme.onclick = ()=>api.setTheme(isLight() ? 'dark' : 'light').catch(fail)
+
 function toast(message, error = false) {
   clearTimeout(toastTimer)
   ui.toast.classList.toggle('error',error)
@@ -56,6 +71,7 @@ function notice(message, error = false) {
   noticeText = message
   ui.notice.hidden = !message
   ui.notice.classList.toggle('error', error)
+  ui.chooseFont.hidden = !error || model?.reading || fontReports.get(selection())?.error !== message
   ui.notice.querySelector('span').textContent = (error ? translateError(message) : t(message)) || ''
 }
 function fail(error) {
@@ -109,6 +125,7 @@ async function save(saveAs = false) {
   pageContext.clearError()
   refreshStatus()
   updateThumbs()
+  tools.organizer.relabel()
   toast(t('Saved {name}',result))
   return true
 }
@@ -135,6 +152,7 @@ function reset() {
   painting++
   clearTimeout(paintTimer)
   model = draft = selected = gesture = null
+  completePreview = null
   hiddenLines = []
   closeSearch()
   ui.raster.removeAttribute('src')
@@ -196,6 +214,7 @@ async function navigate(index, id = null, bottom = false, keepPages = false) {
     if (!keepPages) panel.select(index)
     selected = id
     if (switching) {
+      completePreview = null
       if (details.backgrounds.size) zoom = 'fit'
       ui.raster.removeAttribute('src')
       ui.viewport.scrollTo(0, 0)
@@ -297,21 +316,42 @@ function paint() {
     // This keeps the actual background visible even on a textured page.
     const edits = model.edits(page).filter(e => !hiddenLines.includes(e.id))
     for (const id of hiddenLines) if (!id.startsWith('new-')) edits.push({page,id,deleted:true})
+    const renderingDraft = !!draft
+    const request = {page, scale:Math.min(12, scale * Math.max(1.65,devicePixelRatio))}
     try {
-      const src = await api.render({page, edits, scale:Math.min(12, scale * Math.max(1.65,devicePixelRatio))})
+      const preview = await api.render({...request, edits, withFontInfo:true})
       if (token !== painting) return
+      if (preview.error) {
+        const failed = edits.find(item => item.id === preview.objectId)
+        if (failed) fontReports.set(failed, {error:preview.error})
+        updateFontStatus()
+        throw new Error(preview.error)
+      }
       const buffer = new Image()
-      buffer.src = src
+      buffer.src = preview.src
       await buffer.decode()
       if (token !== painting) return
-      ui.raster.src = src
+      if (!renderingDraft) completePreview = preview.src
+      ui.raster.src = preview.src
+      for (const item of edits) {
+        const source = preview.fonts[item.id]
+        if (source) fontReports.set(item,{source})
+      }
+      updateFontStatus()
       ui.inline.style.opacity = '1'
       // A late preview must not clear a newer save, append or export error.
       if (previousNotice === noticeRevision && ui.notice.classList.contains('error')) notice(meta().readOnly)
     } catch (e) {
-      if (token === painting) {
-        ui.inline.style.opacity = '1'
-        fail(e)
+      if (token !== painting) return
+      ui.inline.style.opacity = '1'
+      if (previousNotice === noticeRevision) fail(e)
+      // A page revisited after an unsuccessful edit has no cached raster.
+      // Use its source, without accepting or losing the pending change.
+      if (!completePreview && !renderingDraft) {
+        try {
+          const original = await api.render({...request,edits:[]})
+          if (token === painting) ui.raster.src = completePreview = original
+        } catch { /* Keep the original error visible. */ }
       }
     }
   }, 25)
@@ -365,15 +405,38 @@ function setMode(value, clear = true) {
   if (clear) { finishDraft(); selected = null }
   mode = value
   ui.viewport.dataset.mode = value
+  keyboardHint()
   for (const m of ['text','hand']) pressed(ui[m],m === value)
   drawObjects()
   properties()
+}
+function keyboardHint() {
+  const select = mode === 'select' && !meta()?.readOnly
+  ui.viewport.setAttribute('aria-keyshortcuts', select ? 'Alt+ArrowUp Alt+ArrowDown' : mode === 'text' ? 'Enter' : '')
+  ui.keyboardHint.textContent = select ? 'Alt+↑/↓ · ' + t('Select object') :
+    mode === 'text' ? 'Enter · ' + t('Add text') : ''
+}
+function cycleObject(direction) {
+  const objects = items()
+  if (!objects.length) return
+  const index = objects.findIndex(item => item.id === selected)
+  const next = index < 0 ? (direction > 0 ? 0 : objects.length - 1) : (index + direction + objects.length) % objects.length
+  const item = objects[next]
+  selected = item.id
+  lastClick = null
+  ui.props.scrollTop = 0
+  drawObjects()
+  properties()
+  ui.layer.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  const description = item.type === 'text' ? item.text.slice(0,120) : t('Image')
+  ui.objectAnnouncement.textContent = (next+1) + ' / ' + objects.length + ' · ' + description
 }
 function modeLabels() {
   const read = model.reading
   const label = t(read ? 'Edit PDF' : 'Read mode')
   const hint = t(read ? 'Switch to Edit PDF' : 'Switch to read mode')
   ui.select.lastElementChild.textContent = label
+  ui.select.dataset.alternate = t(read ? 'Read mode' : 'Edit PDF')
   ui.select.title = read ? hint + ' (V)' : hint
   ui.select.setAttribute('aria-label',label)
   ui.hand.title = t('Drag to pan when zoomed. Hold Space to pan over text or images.') + ' (H)'
@@ -411,7 +474,24 @@ function toggleReading() {
     await offerLayoutCopy()
   })
 }
+function updateFontStatus() {
+  const item = selection()
+  if (model.reading || item?.type !== 'text') return
+  const report = fontReports.get(item)
+  const failed = !!report?.error
+  const last = model.past.at(-1)
+  ui.undoText.hidden = !failed || last?.page !== page || last?.id !== item.id
+  ui.fontIssue.hidden = !failed
+  ui.fontIssue.textContent = failed ? translateError(report.error) : ''
+  const source = report?.source || (item === meta().objects.find(o=>o.id === item.id) ? 'pdf' : '')
+  const labels = {pdf:'PDF font',local:'Exact match on this PC',selected:'Selected font'}
+  ui.fontStatus.dataset.state = failed ? 'failed' : draft ? 'draft' : source || 'pending'
+  const status = t(failed ? 'Preview unchanged' : draft ? 'Font checked on Apply' :
+    labels[source] || 'Checking font…')
+  if (ui.fontStatus.textContent !== status) ui.fontStatus.textContent = status
+}
 function properties() {
+  ui.chooseFont.hidden = model.reading || !noticeText || fontReports.get(selection())?.error !== noticeText
   if (model.reading) return
   const item = selection()
   if (!draft) {
@@ -451,11 +531,11 @@ function properties() {
     const source = meta().objects.find(obj=>obj.id === item.id)
     ui.originalFace.hidden = !source
     ui.originalFace.textContent = t('Original') + ' · ' + (source?.originalFont || t('PDF font'))
+    ui.originalFace.label = t('Original')
     ui.font.value = source && item.useOriginal ? '@original' : item.font
     ui.font.title = ui.font.selectedOptions[0]?.textContent || ''
-    ui.fontNote.textContent = !source ? '' : item.useOriginal
-      ? t('Keeps {name}. Missing characters require the same font on this PC.',{name:source.originalFont})
-      : t('Original') + ' · ' + source.originalFont
+    ui.fontNote.textContent = !source ? '' : item.useOriginal ? source.originalFont : ui.originalFace.textContent
+    updateFontStatus()
     ui.size.value = pt(item.size)
     ui.lineHeight.value = pt(item.lineHeight)
     pressed(ui.bold, item.bold)
@@ -509,9 +589,9 @@ function styleDraft() {
 function beginDraft(item, paragraph = null, editor = ui.inline) {
   if (model.reading || !item || item.type !== 'text' || draft) return
   mode = ui.viewport.dataset.mode = 'select'
+  keyboardHint()
   pressed(ui.text,false)
   selected = item.id
-  draftEditor = editor
   draft = {...item}
   hiddenLines = paragraph ? paragraph.lines.map(line => line.id) : [item.id]
   if (paragraph) {
@@ -545,7 +625,6 @@ function editDraft(event) {
   const editor = event.currentTarget
   if (!draft) beginDraft(selection(), null, editor)
   if (!draft) return
-  draftEditor = editor
   const other = editor === ui.inline ? ui.panelText : ui.inline
   if (other.value !== editor.value) other.value = editor.value
   if (draft.flowWidth) draft.rawText = editor.value
@@ -554,18 +633,19 @@ function editDraft(event) {
   styleDraft()
   refreshStatus()
 }
-for (const editor of [ui.inline,ui.panelText]) {
-  editor.oninput = editDraft
-  editor.onfocus = () => { if (draft) draftEditor = editor }
-}
+for (const editor of [ui.inline,ui.panelText]) editor.oninput = editDraft
 function finishDraft(cancel = false) {
   if (!draft) return
   const item = draft
   const removed = hiddenLines.slice(1)
   hiddenLines = []
   draft = null
-  if (document.activeElement === ui.panelText) ui.viewport.focus({preventScroll:true})
+  if ([ui.panelText,ui.inline].includes(document.activeElement) || ui.draftActions.contains(document.activeElement)) {
+    ui.viewport.focus({preventScroll:true})
+  }
   ui.inline.hidden = true
+  // Never leave the text-free typing background visible after Apply or Esc.
+  if (completePreview) ui.raster.src = completePreview
   const before = selection()
   if (cancel || draftStart === JSON.stringify(item) || (!item.text.trim() && !before)) {
     if (!before) selected = null
@@ -622,7 +702,6 @@ function modify(key,value) {
     properties()
     styleDraft()
     refreshStatus()
-    draftEditor.focus({preventScroll:true})
   } else commit(item)
 }
 function remove() {
@@ -642,6 +721,8 @@ function travel(back) {
   if (draft) finishDraft()
   const entry = model.travel(back)
   if (!entry) return
+  clearTimeout(toastTimer)
+  ui.toast.hidden = true
   if (entry.order) return run(()=>showOrder(entry))
   if (!ui.find.hidden) searchText(false)
   if (entry.page !== page) return navigate(entry.page,entry.id)
@@ -880,7 +961,14 @@ const actions = {
   editLayoutCopy:()=>offerLayoutCopy(true),restoreOriginalPage,
   homeBtn:home,open:()=>load('open'),save:()=>run(()=>save()),saveAs:()=>run(()=>save(true)),
   undo:()=>travel(true), redo:()=>travel(false),select:toggleReading,
-  text:()=>setMode('text'),hand:()=>setMode(model.reading && mode === 'hand' ? 'read' : 'hand'),image:()=>addImage(),replace:()=>addImage(true),
+  undoText:()=>{ui.viewport.focus({preventScroll:true});travel(true)},
+  text:()=>{setMode('text');ui.viewport.focus({preventScroll:true})},
+  hand:()=>setMode(model.reading && mode === 'hand' ? 'read' : 'hand'),image:()=>addImage(),replace:()=>addImage(true),
+  chooseFont:()=>{
+    if (ui.props.hidden) toggle(ui.props,ui.toggleProps)
+    ui.font.focus()
+    ui.font.scrollIntoView({block:'center'})
+  },
   toggleProps:()=>toggle(ui.props,ui.toggleProps),togglePages:()=>toggle(ui.pages,ui.togglePages),
   editText:()=>beginDraft(selection()),apply:()=>finishDraft(),cancelDraft:()=>finishDraft(true),remove,duplicate,
   editParagraph:()=>{
@@ -971,7 +1059,18 @@ document.addEventListener('keydown', e => {
     if (key === 'd') return use('duplicate')
     return
   }
-  if (draft || e.altKey) return
+  if (draft || gesture) return
+  if (e.target === ui.viewport && !meta()?.readOnly) {
+    if (mode === 'select' && e.altKey && ['arrowup','arrowdown'].includes(key)) {
+      return use(()=>cycleObject(key === 'arrowdown' ? 1 : -1))
+    }
+    if (mode === 'text' && key === 'enter' && !e.altKey) {
+      const view = ui.viewport.getBoundingClientRect()
+      const {x,y} = coordinates(view.left + view.width / 2,view.top + view.height / 2)
+      return use(()=>addText(x,y))
+    }
+  }
+  if (e.altKey) return
   if (key === 'delete' && selection()) return use('remove')
   if (key === 'enter' && selection()?.type === 'text' && !e.target.matches('button')) return use('editText')
   if (selection() && key.startsWith('arrow')) {
@@ -994,9 +1093,11 @@ window.addEventListener('drop',e => {
   if (!pageContext.blocked() && !tools.organizer.isOpen() && e.dataTransfer.files.length) load('dropped',e.dataTransfer.files[0])
 })
 await run(()=>setupLanguages(ui,api,()=>{
+  themeLabel()
   ui.toast.hidden = true
   if (!model) return
   modeLabels()
+  keyboardHint()
   refreshStatus()
   properties()
   drawObjects()

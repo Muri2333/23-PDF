@@ -2,7 +2,7 @@
 
 ## Current status
 
-The [v0.5.0 Windows downloads](https://github.com/Muri2333/23-PDF/releases/tag/v0.5.0) are **unsigned**, including the MSI, Setup EXE and portable EXE. A matching checksum alone does not authenticate a publisher.
+The [v0.6.0 Windows downloads](https://github.com/Muri2333/23-PDF/releases/tag/v0.6.0) are **unsigned**, including the MSI, Setup EXE and portable EXE. The [v0.5.0 downloads](https://github.com/Muri2333/23-PDF/releases/tag/v0.5.0) were also unsigned. A matching checksum alone does not authenticate a publisher.
 
 As of 2026-12-19, 23-PDF has no code signing certificate. The SignPath Foundation declined the initial application. The project may apply again as community adoption grows.
 

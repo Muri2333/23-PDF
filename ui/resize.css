@@ -13,7 +13,7 @@
   width:3px;
   height:36px;
   border-radius:3px;
-  background:#4f5b66;
+  background:light-dark(#738390,#4f5b66);
 }
 .panelDivider:is(:hover,:focus-visible,:active) {background:var(--soft)}
 .panelDivider:is(:hover,:focus-visible,:active)::after {background:var(--mint)}
