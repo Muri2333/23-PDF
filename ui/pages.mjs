@@ -48,7 +48,7 @@ export function handleMenuKey(e,menu,restore) {
   buttons[(n+buttons.length)%buttons.length]?.focus()
 }
 
-export function pagePanel({ui, api, getModel, current, run, navigate, finishDraft, showOrder, load, toast, blocked, command}) {
+export function pagePanel({ui, api, getModel, current, run, navigate, finishDraft, showOrder, load, save, toast, blocked, command}) {
   const list = ui.thumbnails, rows = ui.thumbList
   let row = 180
   let ids = new Set(), anchor, menu, opener, drag, frame
@@ -205,7 +205,7 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
   function dismiss(restore = false) {
     if (!menu) return
     menu.hidden = true
-    ui.openMenuButton.setAttribute('aria-expanded','false')
+    ui.fileMenuButton.setAttribute('aria-expanded','false')
     if (restore) opener.focus({preventScroll:true})
     menu = opener = null
   }
@@ -214,20 +214,20 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     menu = el
     opener = button
     menu.hidden = false
-    if (menu === ui.openMenu) opener.setAttribute('aria-expanded','true')
+    if (menu === ui.fileMenu) opener.setAttribute('aria-expanded','true')
     menu.style.left = clamp(x,6,innerWidth-menu.offsetWidth-6) + 'px'
     menu.style.top = clamp(y,48,innerHeight-menu.offsetHeight-6) + 'px'
     menuItems(menu)[0]?.focus({preventScroll:true})
   }
-  function openMenu() {
-    if (menu === ui.openMenu) return dismiss(true)
+  function toggleFileMenu() {
+    if (menu === ui.fileMenu) return dismiss(true)
     const model = getModel()
-    for (const btn of ui.openMenu.querySelectorAll('[data-tool]')) {
+    for (const btn of ui.fileMenu.querySelectorAll('[data-tool]')) {
       btn.disabled = btn.dataset.tool === 'split' && model.order.length < 2 ||
         !!model.info.readOnly && !['compare','organize'].includes(btn.dataset.tool)
     }
-    const rect = ui.open.getBoundingClientRect()
-    popup(ui.openMenu,ui.openMenuButton,rect.left,rect.bottom + 5)
+    const rect = ui.fileMenuButton.getBoundingClientRect()
+    popup(ui.fileMenu,ui.fileMenuButton,rect.left,rect.bottom + 5)
   }
   function pageMenu(id,x,y) {
     const {order} = getModel()
@@ -245,9 +245,10 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     ui.moveBottom.disabled = ui.moveDown.disabled = order.slice(-ids.size).every(page=>ids.has(page))
     popup(ui.pageMenu,list,x,y)
   }
-  ui.openMenuButton.onclick = openMenu
+  ui.fileMenuButton.onclick = toggleFileMenu
   const commands = {
     openPdf:()=>load('open'), newPdf:()=>load('blank'), addPdf:append,
+    save:()=>run(save), saveAs:()=>run(()=>save(true)),
     moveTop:()=>arrange('top'), moveUp:()=>arrange('up'), moveDown:()=>arrange('down'),
     moveBottom:()=>arrange('bottom'), removePage:()=>arrange('remove'),
     openAsPdf:extract, createPdf:extract
@@ -261,7 +262,7 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     command(btn.dataset.tool, orderedIds())
   }
   document.addEventListener('pointerdown',e=>{
-    if (menu && !menu.contains(e.target) && !ui.openMenuButton.contains(e.target)) dismiss()
+    if (menu && !menu.contains(e.target) && !ui.fileMenuButton.contains(e.target)) dismiss()
   },true)
   window.addEventListener('resize',()=>dismiss())
   const targetPage = el => getModel()?.order[el.closest('.thumb')?.dataset.index]
@@ -349,12 +350,16 @@ export function pagePanel({ui, api, getModel, current, run, navigate, finishDraf
     const key = e.key.toLowerCase()
     const use = action => { e.preventDefault(); action(); return true }
     if (drag?.active) return use(()=>{ if (key === 'escape') endDrag() })
+    if (menu === ui.fileMenu && (e.ctrlKey || e.metaKey) && !e.altKey && ['o','n','s'].includes(key)) {
+      dismiss(true)
+      return false
+    }
     if (menu) {
       handleMenuKey(e,menu,()=>dismiss(true))
       return true
     }
     if (!getModel()) return false
-    if (e.target === ui.openMenuButton && key === 'arrowdown') return use(openMenu)
+    if (e.target === ui.fileMenuButton && key === 'arrowdown') return use(toggleFileMenu)
     if (!list.contains(e.target)) return false
     const {order,info,reading} = getModel()
     const id = current(), index = order.indexOf(id)

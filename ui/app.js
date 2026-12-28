@@ -42,7 +42,7 @@ const pageContext = {
   clearError:()=>{ if (ui.notice.classList.contains('error')) notice(meta()?.readOnly) },
   load, toast, fail, travel, blocked:()=>busy || !!gesture || !!document.querySelector('dialog[open]')
 }
-const panel = pagePanel({...pageContext,command:(...args)=>tools.command(...args)})
+const panel = pagePanel({...pageContext,save,command:(...args)=>tools.command(...args)})
 const tools = pageTools({...pageContext,selection:panel.orderedIds})
 setupResize(ui)
 const updateThumbs = panel.update
@@ -455,7 +455,7 @@ function setReading(read) {
   pressed(ui.toggleProps,!ui.props.hidden)
   model.reading = read
   ui.editor.classList.toggle('reading',read)
-  for (const button of [ui.addPdf,ui.organizeMenu,ui.exportMenu,ui.splitPdf]) button.hidden = read
+  for (const button of [ui.save,ui.saveAs,ui.addPdf,ui.organizeMenu,ui.exportMenu,ui.splitPdf]) button.hidden = read
   modeLabels()
   fitToolbar()
 }
@@ -959,7 +959,7 @@ const actions = {
   openHome:()=>load('open'),blankHome:()=>load('blank'),sample:()=>load('sample'),
   unsignedCopy:()=>load('unsignedCopy'),
   editLayoutCopy:()=>offerLayoutCopy(true),restoreOriginalPage,
-  homeBtn:home,open:()=>load('open'),save:()=>run(()=>save()),saveAs:()=>run(()=>save(true)),
+  homeBtn:home,
   undo:()=>travel(true), redo:()=>travel(false),select:toggleReading,
   undoText:()=>{ui.viewport.focus({preventScroll:true});travel(true)},
   text:()=>{setMode('text');ui.viewport.focus({preventScroll:true})},
@@ -1001,16 +1001,17 @@ for (const key of ['x','y','w','h','font','size','lineHeight','color']) {
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.isComposing || e.defaultPrevented) return
   if (busy) { e.preventDefault(); return }
-  if (tools.organizer.isOpen()) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-      e.preventDefault()
-      if (!ui.save.disabled) run(()=>save(e.shiftKey))
-    }
-    return
-  }
-  if (panel.keydown(e)) return
+  const organizing = tools.organizer.isOpen()
+  if (!organizing && panel.keydown(e)) return
   const key = e.key.toLowerCase()
   const ctrl = e.ctrlKey || e.metaKey
+  if (model && ctrl && key === 's') {
+    e.preventDefault()
+    const button = e.shiftKey ? ui.saveAs : ui.save
+    button.click()
+    return
+  }
+  if (organizing) return
   function use(name) {
     e.preventDefault()
     if (typeof name === 'function') name()
@@ -1038,7 +1039,7 @@ document.addEventListener('keydown', e => {
     return
   }
   if (ctrl) {
-    const shortcut = {s:e.shiftKey?'saveAs':'save',w:'homeBtn',f:'search','0':'fit','1':'actual','=':'plus','+':'plus','-':'minus'}[key]
+    const shortcut = {w:'homeBtn',f:'search','0':'fit','1':'actual','=':'plus','+':'plus','-':'minus'}[key]
     if (shortcut) return use(shortcut)
     if (key === 'i' && e.shiftKey) return use('image')
     if (selection()?.type === 'text' && ['b','i'].includes(key)) return use(key === 'b'?'bold':'italic')

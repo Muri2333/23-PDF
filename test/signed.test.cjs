@@ -109,7 +109,10 @@ test('signed PDF needs consent, then only saves an editable unsigned copy', {tim
   await open()
   assert.deepEqual((await trace()).questions,[question])
   assert.equal(await page.isDisabled('#text'),true)
+  await page.click('#fileMenuButton')
   assert.equal(await page.isDisabled('#save'),true)
+  assert.equal(await page.isDisabled('#saveAs'),true)
+  await page.keyboard.press('Escape')
   assert.equal(await page.locator('.object.text').count(),0)
   assert.deepEqual(await fs.readFile(source),original)
 

@@ -33,7 +33,7 @@
 .welcome section {min-width:0}
 html:not(:lang(en)) h1 {font-size:clamp(40px,4.2vw,58px);overflow-wrap:anywhere;text-wrap:balance}
 html:not(:lang(en)) .welcome .row button {padding-inline:14px}
-#openMenu,#pageMenu,#orgPageMenu,#orgInsertMenu {min-width:224px;width:max-content;max-width:90vw}
+#fileMenu,#pageMenu,#orgPageMenu,#orgInsertMenu {min-width:224px;width:max-content;max-width:90vw}
 #pageMenu {min-width:264px}
 .orgActions {height:auto;min-height:52px;padding-block:7px;flex-wrap:wrap}
 .orgBottom label {white-space:nowrap}
@@ -48,7 +48,7 @@ html:not(:lang(en)) .welcome .row button {padding-inline:14px}
   #pages h2 {font-size:12px;padding-inline:8px;gap:4px}
   #pages h2 svg {display:none}
 }
-nav.compact .optional,nav.compact #organizePages span,nav.icons #text span,nav.icons #image span {display:none}
+nav.compact #organizePages span,nav.icons #text span,nav.icons #image span {display:none}
 nav.compact {padding-inline:8px}
 nav.compact button {padding-inline:7px;gap:6px}
 nav.compact #organizePages,nav.icons :is(#text,#image) {width:34px;padding:0}

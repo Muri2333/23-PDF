@@ -6,6 +6,8 @@
 
 Download a [Windows package](https://github.com/Muri2333/23-PDF/releases/latest) and launch 23-PDF. Select **Try the sample PDF** for the two-page Lake Brienz document, use **Open PDF**, drop a file onto the window, or start a blank A4 page with **New PDF**.
 
+With a document open, choose [**File**](images/file-menu.png) on the toolbar to open, create or save a PDF. You can also append pages, split or extract them, and compare documents. To use the keyboard, focus **File** and press Down to open the menu. Use the arrow keys and Enter to choose a command, or Esc to close the menu.
+
 - Select the **sun** beside the language picker for the light theme. Select the **moon** to return to the dark theme. 23-PDF starts in dark mode, updates all open editor windows together and remembers your preference. Switching themes leaves document colors and pending edits intact.
 - Choose the app language in the title bar. The editor remembers your choice and keeps pending text edits intact when you switch. The interface and offline OCR support English, Turkish, German, Spanish, French, Italian, Dutch, Polish, Portuguese, Russian and Japanese. The app starts in English. The interface language has no effect on recognition.
 - Drag the inner edge of **Pages** or **Properties** left or right. Each panel remembers its width. Double-click a divider to restore its default. For keyboard access, Tab to a divider and press Left or Right. Hold Shift for larger steps, use Home or End for the limits and Enter to reset. Esc cancels an active drag.
@@ -21,7 +23,7 @@ Download a [Windows package](https://github.com/Muri2333/23-PDF/releases/latest)
 - Change font, size, line height, bold, italic, color and placement under **Properties**. Drag objects or nudge them with the arrow keys. Hold Shift to move in larger steps.
 - Choose **Add text** and click the page, or use **Add image** for a PNG or JPEG. Drag the bottom-right handle of a selected image to resize it. The aspect ratio is locked by default.
 - Check **Show editable areas** to see the detected text and images. Click a page thumbnail or turn pages with Page Up, Page Down or the mouse wheel at a page boundary.
-- **Save** updates the current file. **Save as** lets you keep the original and write a separate copy. The sample and new documents ask for a path on first save. For important documents, keep an original copy.
+- **File → Save** updates the current file. **File → Save as** lets you keep the original and write a separate copy. The sample and new documents ask for a path on first save. If you are in read mode, choose **Edit PDF** first.
 
 ## Keyboard shortcuts
 
@@ -62,9 +64,9 @@ Once you accept, the first save requires a separate file. The source PDF stays p
 
 ## Organize pages
 
-- Choose **Organize** in the toolbar or **Open → Organize Pages** to see the full grid. Adjust thumbnail size at the bottom. Double-click a page to edit it or press Esc to return.
+- Choose **Organize** in the toolbar or **File → Organize Pages** to see the full grid. Adjust thumbnail size at the bottom. Double-click a page to edit it or press Esc to return.
 - An amber dot marks an added or edited page in the sidebar and grid until you save or undo the change. A mint outline or check marks the selection. While a menu is open, use the arrow keys and Enter to choose an action or Esc to dismiss it.
-- Choose the arrow beside **Open** and select **Add PDF**. The new pages appear at the end of the current document. The editor jumps to the first added page.
+- Choose **File → Add PDF**. The new pages appear at the end of the current document. The editor jumps to the first added page.
 - Use Ctrl+click to toggle individual thumbnails and Shift+click to select a range. Ctrl+A selects all pages while the Pages panel has focus. Press Esc to return to the current page.
 - Drag a page or selection to the insertion line. Pause near the upper or lower edge to scroll through a long document. Right-click to move pages up, down, to the top or to the bottom.
 - **Remove page** or **Remove pages** removes the selection from the working document. At least one page must remain. Ctrl+Z and Ctrl+Y undo and redo page operations along with text and image edits.
@@ -79,8 +81,8 @@ Page changes require an editable document. For signed inputs, open and save an u
 
 ## Extract and split
 
-- **Extract Pages** writes one PDF containing the selected pages in the displayed order. The editor keeps the current file and its unsaved state.
-- **Open → Split PDF** creates several PDFs in a fresh subfolder of the chosen destination. Enter ascending ranges such as `1-3, 4, 5-8` or choose a fixed number of pages per file. Check the output count and omitted pages before continuing. The final part may be shorter.
+- **File → Extract Pages** writes one PDF containing the selected pages in the displayed order. The editor keeps the current file and its unsaved state.
+- **File → Split PDF** creates several PDFs in a fresh subfolder of the chosen destination. Enter ascending ranges such as `1-3, 4, 5-8` or choose a fixed number of pages per file. Check the output count and omitted pages before continuing. The final part may be shorter.
 - Both operations include current edits. Repeating a split assigns a new folder name. If a write fails, completed parts remain in the output folder.
 
 ## Recognize scans
@@ -103,7 +105,7 @@ Zoom in and compare names, accents, dates, amounts and decimal separators with t
 
 ## Compare PDFs
 
-Choose **Open → Compare PDFs** and select a second PDF. The left pane includes current edits. The right pane shows the second file. **Outlines** frames changed regions in red and can group nearby changes. Choose **Pixels** for the individual changed pixels or turn off **Highlight changes** to see the unmarked page. The measured percentage stays the same across these views. Use **Next change**, page controls or the previous-change arrow to review results. Zoom synchronizes scrolling between the panes.
+Choose **File → Compare PDFs** and select a second PDF. The left pane includes current edits. The right pane shows the second file. **Outlines** frames changed regions in red and can group nearby changes. Choose **Pixels** for the individual changed pixels or turn off **Highlight changes** to see the unmarked page. The measured percentage stays the same across these views. Use **Next change**, page controls or the previous-change arrow to review results. Zoom synchronizes scrolling between the panes.
 
 Comparison pairs pages by position. A page inserted in the middle can shift later comparisons. The displayed percentage measures changed pixels at the preview resolution, with a small tolerance for rendering differences. Invisible changes such as metadata are outside the comparison.
 

@@ -77,7 +77,7 @@ for file,titles in zip(sys.argv[1:],[['One','Two','Three'],['Extra']]):
     if (id) await page.click('#'+id)
   }
   async function menu(id) {
-    await page.click('#openMenuButton')
+    await page.click('#fileMenuButton')
     await page.click('#'+id)
   }
   async function edit(text) {
@@ -193,7 +193,7 @@ for file,titles in zip(sys.argv[1:],[['One','Two','Three'],['Extra']]):
   assert.equal(await page.isVisible('#afterImage'),false)
   await page.keyboard.press('Escape')
   await ready(7)
-  await page.click('#saveAs')
+  await menu('saveAs')
   await page.waitForFunction(()=>document.title.startsWith('Final.pdf'))
   assert.deepEqual(labels(output),['','Changed','Extra','Twin','Extra','Two','Three'])
   assert.deepEqual(await fs.readFile(source),original)

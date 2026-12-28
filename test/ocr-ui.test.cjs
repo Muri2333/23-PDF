@@ -75,6 +75,7 @@ print(json.dumps(' '.join(BODY)))
   assert.equal(await page.inputValue('#panelText'),'120')
   assert.equal(await page.isVisible('#editParagraph'),false)
   await page.fill('#panelText','180')
+  await page.click('#fileMenuButton')
   await page.click('#saveAs')
   await page.waitForFunction(()=>document.title.startsWith('edited.pdf'))
   const pages = JSON.parse(run('import sys,json; from pypdf import PdfReader; '+
@@ -156,6 +157,7 @@ test('OCR converts a scan to editable text and saves a searchable copy', {timeou
   assert.equal(await page.inputValue('#panelText'),'Invoice 12345')
   const replacement = 'Invoice 54321'
   await page.fill('#panelText',replacement)
+  await page.click('#fileMenuButton')
   await page.click('#saveAs')
   await page.waitForFunction(()=>document.title.startsWith('recognized.pdf'))
   const contents = run('import sys,json; from pypdf import PdfReader; '+
@@ -195,6 +197,7 @@ test('OCR converts a scan to editable text and saves a searchable copy', {timeou
   await page.click('#ocrApply')
   await page.waitForSelector('.object.text',{timeout:45000})
   await ready()
+  await page.click('#fileMenuButton')
   await page.click('#saveAs')
   await page.waitForFunction(()=>document.title.startsWith('all-pages.pdf'))
   const recognized = run('import sys,json; from pypdf import PdfReader; '+

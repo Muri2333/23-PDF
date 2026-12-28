@@ -16,7 +16,7 @@
 <body>
   <header>
     <img src="../assets/icon.png" width="28" height="28" alt="">
-    <strong>23<span>-</span>PDF</strong><small>0.6.0</small>
+    <strong>23<span>-</span>PDF</strong><small>0.6.1</small>
     <div id="filename"></div>
     <div class="titleActions">
       <button id="toggleTheme" title="Switch to light theme"><i data-icon="Sun"></i><i data-icon="Moon"></i></button>
@@ -54,12 +54,9 @@
       <div class="group">
         <button id="homeBtn" title="Home (Ctrl+W)"><i data-icon="House"></i></button>
         <span class="sep"></span>
-        <div class="split">
-          <button id="open" title="Open PDF (Ctrl+O)"><i data-icon="FolderOpen"></i><span class="optional">Open</span></button>
-          <button id="openMenuButton" title="More PDF actions" aria-haspopup="menu" aria-expanded="false" aria-controls="openMenu"><i data-icon="ChevronDown"></i></button>
-        </div>
-        <button id="save" class="primary" title="Save (Ctrl+S)"><i data-icon="Save"></i>Save</button>
-        <button id="saveAs" title="Save as (Ctrl+Shift+S)"><i data-icon="SaveAll"></i><span class="optional">Save as</span></button>
+        <button id="fileMenuButton" class="primary" aria-haspopup="menu" aria-expanded="false" aria-controls="fileMenu">
+          <i data-icon="FileText"></i><span>File</span><i data-icon="ChevronDown"></i>
+        </button>
         <span class="sep"></span>
         <button id="undo" title="Undo (Ctrl+Z)"><i data-icon="Undo2"></i></button>
         <button id="redo" title="Redo (Ctrl+Y)"><i data-icon="Redo2"></i></button>
@@ -210,9 +207,12 @@
       </div>
     </footer>
   </main>
-  <div id="openMenu" class="popup" role="menu" aria-label="PDF actions" hidden>
-    <button id="openPdf" role="menuitem"><i data-icon="FolderOpen"></i>Open PDF<kbd>Ctrl+O</kbd></button>
-    <button id="newPdf" role="menuitem"><i data-icon="FilePlus2"></i>New PDF<kbd>Ctrl+N</kbd></button>
+  <div id="fileMenu" class="popup" role="menu" aria-labelledby="fileMenuButton" hidden>
+    <button id="openPdf" role="menuitem" aria-keyshortcuts="Control+O"><i data-icon="FolderOpen"></i>Open PDF<kbd aria-hidden="true">Ctrl+O</kbd></button>
+    <button id="newPdf" role="menuitem" aria-keyshortcuts="Control+N"><i data-icon="FilePlus2"></i>New PDF<kbd aria-hidden="true">Ctrl+N</kbd></button>
+    <hr>
+    <button id="save" role="menuitem" aria-keyshortcuts="Control+S"><i data-icon="Save"></i><span>Save</span><kbd aria-hidden="true">Ctrl+S</kbd></button>
+    <button id="saveAs" role="menuitem" aria-keyshortcuts="Control+Shift+S"><i data-icon="Copy"></i><span>Save as</span><kbd aria-hidden="true">Ctrl+Shift+S</kbd></button>
     <hr>
     <button id="addPdf" role="menuitem"><i data-icon="Files"></i><span>Add PDF<small>Append all pages at the end</small></span></button>
     <button id="organizeMenu" role="menuitem" data-tool="organize"><i data-icon="LayoutGrid"></i>Organize Pages</button>

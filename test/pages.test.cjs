@@ -96,7 +96,9 @@ test('organize pages, append PDFs and edit selections in independent windows', {
   }
   const save = async (win,file,button='#save') => {
     await win.bringToFront()
+    await win.click('#fileMenuButton')
     await win.click(button)
+    assert.equal(await win.isHidden('#fileMenu'),true)
     await win.waitForFunction(name=>document.title.startsWith(name),path.basename(file))
   }
 
@@ -115,7 +117,7 @@ test('organize pages, append PDFs and edit selections in independent windows', {
 
   // Cancelling Add PDF leaves the active document and its edits intact.
   for (const count of [3,5]) {
-    await page.click('#openMenuButton')
+    await page.click('#fileMenuButton')
     await page.click('#addPdf')
     await ready(page,count)
   }

@@ -90,19 +90,14 @@ h1 {font-size:clamp(58px,5.8vw,85px);letter-spacing:-.06em;line-height:1.17;marg
 #editor {display:flex;flex-direction:column}
 nav {justify-content:space-between;gap:6px;height:55px;flex:none;padding:0 13px;background:var(--surface);border-bottom:1px solid var(--line)}
 .group {gap:4px}
-.split {display:flex;align-items:center}
-.split:hover,.split:has([aria-expanded=true]) {background:var(--card);border-radius:6px}
-#open {padding-right:7px;border-radius:6px 0 0 6px}
-#openMenuButton {width:24px;border-radius:0 6px 6px 0;position:relative}
-#openMenuButton::before {content:'';position:absolute;left:0;height:16px;border-left:1px solid light-dark(#a2b1bc,#38424c)}
-#openMenuButton svg {width:14px;height:14px}
-#openMenuButton[aria-expanded=true] {color:var(--mint)}
+#fileMenuButton svg:last-child {width:14px;height:14px}
+#fileMenuButton[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
 .popup {position:fixed;z-index:20;padding:5px;min-width:202px;background:light-dark(#fff,#1e242c);border:1px solid light-dark(#b3c1cb,#38434e);border-radius:10px;box-shadow:0 12px 35px var(--shadow),0 2px 5px light-dark(#14263810,#0003)}
 .popup button {display:flex;width:100%;height:33px;justify-content:flex-start;gap:11px;font-weight:400;text-align:left}
 .popup button:hover:not(:disabled),.popup button:focus-visible {background:light-dark(#e2ebf0,#303a44)}
 .popup svg {color:light-dark(#465965,#b2becc);width:16px;height:16px}
 .popup hr {margin:5px 4px;border:none;border-bottom:1px solid light-dark(#ced9e1,#343e49)}
-#openMenu hr:has(+ #addPdf[hidden]) {display:none}
+#fileMenu hr:has(+ button[hidden]) {display:none}
 .popup kbd {margin-left:auto;color:var(--dim);background:none;border:0;font:11px "Segoe UI",sans-serif}
 .popup button:is(:hover:not(:disabled),:focus-visible) kbd {color:var(--muted)}
 #addPdf {height:51px}
@@ -163,7 +158,7 @@ body.pageDrag,body.pageDrag * {cursor:grabbing!important}
 .reading #select svg:nth-child(2) {display:block}
 .reading #select {background:var(--soft);color:var(--mint)}
 .reading #select:hover {background:light-dark(#c5eadd,#284b41)}
-.reading nav :is(#save,#saveAs,#undo,#redo,#text,#image,#ocrButton,#organizePages,#toggleProps),
+.reading nav :is(#undo,#redo,#text,#image,#ocrButton,#organizePages,#toggleProps),
 .reading nav .group:first-child .sep:last-of-type {visibility:hidden}
 .reading nav #select {order:-2}
 .reading nav #hand {order:-1}
@@ -272,7 +267,7 @@ dialog .row {justify-content:flex-end}
 body.busy {cursor:progress}
 body.busy main {pointer-events:none}
 @media(max-width:1120px) {
-  .optional {display:none} nav {padding:0 8px} nav button {padding:0 8px}
+  nav {padding:0 8px} nav button {padding:0 8px}
   .block {padding:14px}
   .sep {margin:0 3px}
 }

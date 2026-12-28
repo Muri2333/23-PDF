@@ -2,6 +2,16 @@
 
 [Download Windows releases](https://github.com/Muri2333/23-PDF/releases)
 
+## [0.6.1] - 2026-12-28
+
+### Changed
+
+- Moved **Save** and **Save as** into the [File menu](docs/images/file-menu.png) with **Open PDF**, **New PDF** and the existing page tools. The menu shows the keyboard shortcuts next to each file command.
+
+### Fixed
+
+- **Save as** keeps its label in narrow windows and uses the Lucide **Copy** icon. The previous double-disk icon could be mistaken for **Save all**. See the [release notes](docs/releases/v0.6.1.md).
+
 ## [0.6.0](docs/releases/v0.6.0.md) · 2026-12-19
 
 - Added light and dark themes with a shared preference across windows and restarts. The Windows caption buttons follow the same theme as the editor.
@@ -35,3 +45,5 @@
 **2026-12-17 · 0.1.1** — Original font reuse for existing text, installed face matching for missing characters, explicit font selection and round-trip tests for Unicode, partial deletion and embedded font data.
 
 **2026-12-17 · 0.1.0** — Initial Windows editing workflow with text replacement, paragraph reflow, image editing, undo and redo, page navigation, native file operations and local packaging.
+
+[0.6.1]: https://github.com/Muri2333/23-PDF/compare/v0.6.0...v0.6.1

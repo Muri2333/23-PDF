@@ -17,35 +17,33 @@ Your documents and OCR stay on your computer. No account or cloud service requir
 
 **23-PDF** is an open-source desktop PDF editor. Double-click a line to replace it in place, or use the larger text box on the right. The editor reuses the original PDF font when it contains the characters you need. You can also add pictures, turn scans into editable pages and compare the result with the original.
 
-### What's new in 0.6.0
+### What's new in 0.6.1
 
-- **Switch themes.** Use the sun or moon beside the language picker. All editor windows change together, including the Windows title bar. The app remembers your choice and keeps the PDF colors intact.
-- **Edit a scanned paragraph or a table cell.** Offline OCR can straighten small tilts and retry faint or blurry text. Select a line and choose **Edit paragraph**, or change just one detected cell.
-- **Check the font before saving.** Properties shows whether the editor used the embedded font, a matching font on your PC or your chosen replacement.
+Open **File** in the editor to find **Save** (Ctrl+S) and **Save as** (Ctrl+Shift+S) together. Both labels stay visible in narrow windows across all 11 languages. The menu also includes **Open PDF**, **New PDF**, **Add PDF** and the page and comparison tools.
 
-[Release notes](docs/releases/v0.6.0.md) · [Light theme](docs/images/editor.png) · [Dark theme](docs/images/editor-dark.png)
+[Release notes](docs/releases/v0.6.1.md) · [File menu](docs/images/file-menu.png) · [Light theme](docs/images/editor.png) · [Dark theme](docs/images/editor-dark.png)
 
 ## Download and install
 
 Choose **one** package from [GitHub Releases](https://github.com/Muri2333/23-PDF/releases/latest). All three include the PDF engine, the two-page sample, 11 OCR models and the Japanese fonts. You do not need Python, Node.js or a separate Tesseract installation to run the app.
 
-| Windows x64 download · v0.6.0 | When to use it |
+| Windows x64 download · v0.6.1 | When to use it |
 | --- | --- |
-| [**Windows Installer (.msi)**](https://github.com/Muri2333/23-PDF/releases/download/v0.6.0/23-PDF-Setup-0.6.0.msi) | Run the setup wizard or deploy using Windows Installer. The wizard defaults to the current user. |
-| [**Setup (.exe)**](https://github.com/Muri2333/23-PDF/releases/download/v0.6.0/23-PDF-Setup-0.6.0.exe) | Use the standard setup wizard and choose an installation directory. |
-| [**Portable (.exe)**](https://github.com/Muri2333/23-PDF/releases/download/v0.6.0/23-PDF-Portable-0.6.0.exe) | Run without installing. The application still uses local preferences and temporary files. |
+| [**Windows Installer (.msi)**](https://github.com/Muri2333/23-PDF/releases/download/v0.6.1/23-PDF-Setup-0.6.1.msi) | Run the setup wizard or deploy using Windows Installer. The wizard defaults to the current user. |
+| [**Setup (.exe)**](https://github.com/Muri2333/23-PDF/releases/download/v0.6.1/23-PDF-Setup-0.6.1.exe) | Use the standard setup wizard and choose an installation directory. |
+| [**Portable (.exe)**](https://github.com/Muri2333/23-PDF/releases/download/v0.6.1/23-PDF-Portable-0.6.1.exe) | Run without installing. The application still uses local preferences and temporary files. |
 
-The v0.6.0 Windows builds are **unsigned**. Windows may display an unknown publisher warning. Check the download source and compare the SHA-256 hash before running a file. Follow your device's security policy.
+The v0.6.1 Windows builds are **unsigned**. Windows may display an unknown publisher warning. Check the download source and compare the SHA-256 hash before running a file. Follow your device's security policy.
 
 See the [Code signing policy](docs/Code-Signing-Policy-2026-12-19.md) for the current signing status and plans for future releases.
 
 <details>
 <summary><strong>Verify a download and deploy the MSI</strong></summary>
 
-Download [SHA256SUMS.txt](https://github.com/Muri2333/23-PDF/releases/download/v0.6.0/SHA256SUMS.txt) from the same release. In PowerShell, open the download folder and run the following check. Change the filename to verify a different package.
+Download [SHA256SUMS.txt](https://github.com/Muri2333/23-PDF/releases/download/v0.6.1/SHA256SUMS.txt) from the same release. In PowerShell, open the download folder and run the following check. Change the filename to verify a different package.
 
 ```powershell
-$file = '23-PDF-Setup-0.6.0.msi'
+$file = '23-PDF-Setup-0.6.1.msi'
 $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 if ((Get-Content -LiteralPath .\SHA256SUMS.txt) -notcontains "$hash  $file") {
     throw 'Checksum mismatch or missing entry. Do not run the package.'
@@ -56,7 +54,7 @@ Write-Output 'SHA-256 verified'
 Double-click the MSI for interactive setup. To request a silent installation for the current user from the same directory in **Command Prompt**, run
 
 ```bat
-msiexec.exe /i "23-PDF-Setup-0.6.0.msi" ALLUSERS=2 MSIINSTALLPERUSER=1 /qn /norestart /L*v "%TEMP%\23-PDF-install.log"
+msiexec.exe /i "23-PDF-Setup-0.6.1.msi" ALLUSERS=2 MSIINSTALLPERUSER=1 /qn /norestart /L*v "%TEMP%\23-PDF-install.log"
 ```
 
 Run the command in the target user's session. Test the package in your environment before rolling it out. See Microsoft's [Windows Installer switches](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/msiexec) and [installation context](https://learn.microsoft.com/en-us/windows/win32/msi/msiinstallperuser) for deployment options.
@@ -70,7 +68,7 @@ For updates, save your work, close 23-PDF and download the next release in the s
 1. Launch 23-PDF and click **Try the sample PDF**. The [Lake Brienz sample](assets/example.pdf) is included so you can experiment without using your own documents.
 2. Double-click **Above the lake** and replace it with **By the lake**. Watch the same draft appear under **Properties → Text content**.
 3. Leave **Original** selected for the font. Press **Ctrl+Enter** to apply the change. Try **Ctrl+Z** and **Ctrl+Y** to undo and redo.
-4. Choose **Save as** and pick a new filename. Reopen the saved PDF or use **Open → Compare PDFs** to review the result.
+4. Choose **File → Save as** (Ctrl+Shift+S) and pick a new filename. Reopen the saved PDF or use **File → Compare PDFs** to review the result.
 
 <details>
 <summary>See the start screen</summary>
@@ -102,7 +100,7 @@ OCR compares sample lines on each page and chooses language models automatically
 <details>
 <summary>Try editing a scanned invoice</summary>
 
-Open an image-only PDF, choose **OCR**, select the pages and click **Recognize text**. Click a recognized quantity, change it in **Properties** and choose **Save as**. Check the result against the original, especially decimal separators, totals and dates. The editor estimates typefaces from the shapes in a scan.
+Open an image-only PDF, choose **OCR**, select the pages and click **Recognize text**. Click a recognized quantity, change it in **Properties** and choose **File → Save as**. Check the result against the original, especially decimal separators, totals and dates. The editor estimates typefaces from the shapes in a scan.
 
 ![A recognized table with the quantity 120 selected independently from the product name and total](docs/images/ocr-table.png)
 
@@ -141,4 +139,4 @@ The desktop shell uses Electron. A local Python process uses PDFium for page ins
 
 ## License
 
-Copyright © 2026 23Apps. The original 23-PDF code is distributed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`), without warranty. The [v0.6.0 source tree](https://github.com/Muri2333/23-PDF/tree/v0.6.0) includes the application source and build scripts for this release. Bundled components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Copyright © 2026 23Apps. The original 23-PDF code is distributed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`), without warranty. The [v0.6.1 source tree](https://github.com/Muri2333/23-PDF/tree/v0.6.1) includes the application source and build scripts for this release. Bundled components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -109,7 +109,8 @@ test('switch languages in an active draft, use automatic OCR and restore languag
       const aria = selector=>document.querySelector(selector).getAttribute('aria-label')
       return {
         toolbarFits:nav.scrollWidth <= nav.clientWidth,
-        save:text('#save'),status:text('#status'),panel:text('#panelTextLabel'),
+        file:text('#fileMenuButton'),save:text('#save span'),saveAs:text('#saveAs span'),
+        status:text('#status'),panel:text('#panelTextLabel'),
         appLanguage:aria('#appLanguage'),ocr:aria('#ocrButton'),pages:aria('#pagesResize'),
         thumbnail:aria('.thumb[data-index="0"]'),
         panelDraft:document.querySelector('#panelText').value,
@@ -119,7 +120,8 @@ test('switch languages in an active draft, use automatic OCR and restore languag
     })
     assert.deepEqual(labels,{
       toolbarFits:true,
-      save:strings.Save,status:strings['Unsaved changes'],panel:strings['Text content'],
+      file:strings.File,save:strings.Save,saveAs:strings['Save as'],
+      status:strings['Unsaved changes'],panel:strings['Text content'],
       appLanguage:strings['App language'],ocr:strings['Recognize Text (OCR)'],pages:strings['Resize Pages panel'],
       thumbnail:strings['Page {n}'].replace('{n}','1'),
       panelDraft:draft,pageDraft:draft,editing:true

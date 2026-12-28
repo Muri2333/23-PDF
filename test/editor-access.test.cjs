@@ -49,11 +49,27 @@ test('toolbar, find, keyboard editing and preview recovery stay usable at narrow
   }
   await page.selectOption('#appLanguage','en')
   await page.waitForFunction(()=>document.documentElement.lang==='en')
+  assert.equal(await page.locator('nav #save,nav #saveAs').count(),0)
   for (const reading of [false,true]) {
     if (reading) {await page.click('#select');await ready()}
-    await page.click('#openMenuButton')
-    assert.equal(await page.locator('#openMenu hr:visible').count(),reading ? 1 : 2)
+    await page.focus('#fileMenuButton')
+    await press('ArrowDown')
+    assert.equal(await focus(),'openPdf')
+    assert.equal(await page.getAttribute('#fileMenuButton','aria-expanded'),'true')
+    assert.equal(await page.locator('#fileMenu hr:visible').count(),reading ? 1 : 3)
+    assert.equal(await page.isVisible('#fileMenu #save'),!reading)
+    assert.equal(await page.isVisible('#fileMenu #saveAs'),!reading)
+    await press('ArrowDown')
+    assert.equal(await focus(),'newPdf')
+    await press('ArrowDown')
+    assert.equal(await focus(),reading ? 'comparePdf' : 'save')
+    if (!reading) {
+      await press('ArrowDown')
+      assert.equal(await focus(),'saveAs')
+    }
     await press('Escape')
+    assert.equal(await focus(),'fileMenuButton')
+    assert.equal(await page.getAttribute('#fileMenuButton','aria-expanded'),'false')
     await press('Control+f')
     await page.fill('#query','Summer')
     await page.waitForSelector('.selected.match')
